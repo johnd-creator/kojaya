@@ -6,6 +6,15 @@
 **Current Status:** Internal Alpha / Active Development
 **Last Updated:** October 28, 2026
 
+## 2026-11-07 - Integrated dependency security release qualification
+
+- Base the remediation branch on main `cf3f336fac8ed529373d6dcc8dc13c9f46caf3fc`; retain RC14 as a separate audit baseline. Update only the identified Composer and NPM dependency families, preserving Laravel 12, PHP 8.4, application/API implementation, and every migration and seeder.
+- Composer updates cover Dompdf, Flysystem, phpseclib and Symfony HTTP Foundation, HTTP Kernel, Mime, Routing and YAML. Preserve the seven missing Composer severity values as unknown in audit evidence; upstream ratings, where published, are recorded separately. No advisory is waived.
+- NPM updates include runtime redirects/query serialization and vulnerable sanitizer/build tooling. Scope overrides to concurrently's pinned shell-quote and the Vue/TypeScript consumers of minimatch; patched minimatch requires Node 20 or 22+, as already used by CI. Regenerate stale nested resolutions through npm and validate clean `npm ci` rather than retaining a vulnerable duplicate.
+- Extend regressions for cross-realm sensitive-header arrays, hostile query serialization, comment/newline shell quoting, bounded glob preprocessing, HEAD access matching, encoded front-controller aliases, private proxy handling and MIME parameter names. Add a web CSRF test that explicitly restores the actual middleware and disables the framework's testing bypass, with negative and positive controls.
+- Strengthen CI audits to include all severities and NPM build/test dependencies. Release qualification must use the new immutable candidate SHA and fresh CI evidence; preparatory tests and historical RC14 CI do not qualify it. Retain sanitized audit, QA, independent review, fresh PostgreSQL migration/restore, production-install rehearsal and rollback evidence in the consolidated release manifest.
+- Production services, database, release directories, secrets, migration ledger and current symlink remain outside this development task. Offsite recovery and Android device-side execution remain distinct evidence requirements; no production promotion or v1.0.0 tag is authorized by this change.
+
 ## 2026-10-28 - Compact workspace PR verification
 
 - Added the finance, operations, and payment browser regressions to the pull-request UI audit. CI uses Playwright's installed Chromium; local Windows runs retain Chrome. The workflow also triggers when these tests change, without weakening visual or accessibility gates.

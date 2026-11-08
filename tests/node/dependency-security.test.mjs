@@ -11,6 +11,8 @@ import { createServer as createViteServer } from "vite";
 
 const require = createRequire(import.meta.url);
 const redirects = require("follow-redirects");
+const qs = require("qs");
+const shellQuote = require("shell-quote");
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
 async function listen(server) {
@@ -114,6 +116,43 @@ test(
           assert.equal(result["x-public"], "retained");
         });
       }
+      for (const representation of ["object", "array"]) {
+        await t.test(
+          `cross-realm custom credentials: ${representation}`,
+          async () => {
+            const sensitiveHeaders = vm.runInNewContext('["X-API-Key"]');
+            assert.equal(Array.isArray(sensitiveHeaders), true);
+            assert.equal(sensitiveHeaders instanceof Array, false);
+            const entries = [
+              "X-API-Key",
+              "synthetic-private",
+              "X-Public",
+              "retained",
+            ];
+            const headers =
+              representation === "array"
+                ? entries
+                : { "X-API-Key": "synthetic-private", "X-Public": "retained" };
+            const cross = await getHeaders(
+              `${sourceOrigin}/cross`,
+              headers,
+              sensitiveHeaders,
+            );
+            assert.equal(cross["x-api-key"], undefined);
+            assert.equal(cross["x-public"], "retained");
+            const sameHeaders =
+              representation === "array"
+                ? ["X-API-Key", "synthetic-private", "X-Public", "retained"]
+                : { "X-API-Key": "synthetic-private", "X-Public": "retained" };
+            const same = await getHeaders(
+              `${sourceOrigin}/same`,
+              sameHeaders,
+              sensitiveHeaders,
+            );
+            assert.equal(same["x-api-key"], "synthetic-private");
+          },
+        );
+      }
       await t.test("same origin retains credentials", async () => {
         const result = await getHeaders(`${sourceOrigin}/same`, {
           Authorization: "Bearer synthetic",
@@ -128,6 +167,75 @@ test(
     }
   },
 );
+
+test("query serialization handles hostile coercion and preserves ordinary Inertia query values", () => {
+  for (const encodeValuesOnly of [false, true]) {
+    assert.doesNotThrow(() =>
+      qs.stringify(
+        { a: [{ toString: "untrusted" }] },
+        { arrayFormat: "comma", encodeValuesOnly },
+      ),
+    );
+  }
+  assert.doesNotThrow(() =>
+    qs.stringify({ a: { constructor: { isBuffer: "untrusted" } } }),
+  );
+  assert.deepEqual(qs.parse("filter[roles][]=member&filter[roles][]=cashier"), {
+    filter: { roles: ["member", "cashier"] },
+  });
+  assert.equal(
+    qs.stringify({ page: 2, search: "koperasi" }),
+    "page=2&search=koperasi",
+  );
+});
+
+test("shell quoting rejects line terminators after comments without executing a shell", () => {
+  for (const terminator of ["\n", "\r", "\u2028", "\u2029"]) {
+    assert.throws(
+      () =>
+        shellQuote.quote([
+          "echo",
+          "synthetic",
+          { comment: "comment" },
+          `argument${terminator}synthetic-command;#`,
+        ]),
+      TypeError,
+    );
+  }
+  const argumentsOnly = [
+    "synthetic command",
+    "with spaces",
+    "single'quote",
+    "$literal",
+  ];
+  assert.deepEqual(
+    shellQuote.parse(shellQuote.quote(argumentsOnly)),
+    argumentsOnly,
+  );
+});
+
+test("patched glob matchers preserve the Vue and TypeScript tooling contracts", () => {
+  for (const consumer of [
+    "@vue/language-core",
+    "@typescript-eslint/typescript-estree",
+  ]) {
+    const consumerRequire = createRequire(require.resolve(consumer));
+    const { minimatch, Minimatch } = consumerRequire("minimatch");
+    assert.equal(minimatch("data-member", "data-*"), true);
+    assert.equal(minimatch("aria-label", "data-*"), false);
+    assert.equal(minimatch(".config.ts", "*.ts", { dot: true }), true);
+    assert.equal(minimatch("resources/js/app.ts", "**/*.ts"), true);
+    assert.equal(minimatch("resources/js/app.vue", "**/*.ts"), false);
+    assert.throws(
+      () =>
+        new Minimatch("a/**/../b/**/../c/d", {
+          optimizationLevel: 2,
+          braceExpandMax: 1,
+        }),
+      RangeError,
+    );
+  }
+});
 
 function launcher(platform = "win32", editor = "synthetic-editor") {
   const bundle = readFileSync(

@@ -77,9 +77,9 @@ jobs:
       - name: Verify dependency security regressions
         run: node --test tests/node/dependency-security.test.mjs
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
-      - run: composer audit --locked --ignore-severity=medium --ignore-severity=low --abandoned=report
+      - run: composer audit --locked --abandoned=report
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
-      - run: npm audit --omit=dev --audit-level=high
+      - run: npm audit
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
 
   style:

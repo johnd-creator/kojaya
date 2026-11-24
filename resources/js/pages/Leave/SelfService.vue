@@ -244,6 +244,13 @@ const calculateDays = (start: string, end: string) => {
                   </p>
                 </div>
 
+                <a
+                  v-if="leave.download_url"
+                  :href="leave.download_url"
+                  class="mt-2 inline-block text-sm text-primary underline"
+                >
+                  Unduh lampiran
+                </a>
                 <div v-if="leave.reason" class="mt-2 text-sm">
                   <p class="text-zinc-600 dark:text-zinc-400 line-clamp-2">
                     {{ leave.reason }}

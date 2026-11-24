@@ -196,7 +196,7 @@ const columns = [
   { header: "Date & Time", key: "date", slot: "date_time" },
   { header: "Hours", key: "total_hours", slot: "hours" },
   { header: "Reason", key: "reason", slot: "reason" },
-  { header: "Evidence", key: "evidence_path", slot: "evidence" },
+  { header: "Evidence", key: "download_url", slot: "evidence" },
   { header: "Status", key: "status", slot: "status" },
   {
     header: "Actions",
@@ -286,7 +286,7 @@ const columns = [
         <template #evidence="{ value }">
           <a
             v-if="value"
-            :href="`/storage/${value}`"
+            :href="value"
             target="_blank"
             class="flex items-center text-indigo-600 hover:underline"
           >

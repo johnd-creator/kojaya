@@ -287,8 +287,8 @@ const getStatusColor = (status: string) => {
                 </td>
                 <td class="px-8 py-5 text-center">
                   <a
-                    v-if="leave.attachment_path"
-                    :href="`/storage/${leave.attachment_path}`"
+                    v-if="leave.download_url"
+                    :href="leave.download_url"
                     target="_blank"
                     class="inline-flex items-center justify-center p-2 rounded bg-zinc-100 dark:bg-zinc-800 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors"
                     title="View Attachment"

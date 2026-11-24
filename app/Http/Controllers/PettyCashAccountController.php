@@ -42,6 +42,12 @@ class PettyCashAccountController extends Controller
         $account = PettyCashAccount::with(['organization', 'transactions.user'])
             ->findOrFail($id);
 
+        foreach ($account->transactions as $transaction) {
+            $transaction->setAttribute('download_url', $transaction->proof_file
+                ? route('petty-cash.transactions.proof', [$account, $transaction], false)
+                : null)->makeHidden('proof_file');
+        }
+
         return Inertia::render('PettyCash/Show', [
             'account' => $account,
         ]);

@@ -51,6 +51,14 @@ return [
             'report' => false,
         ],
 
+        'erp_attachments' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/erp-attachments'),
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => false,
+        ],
+
         'employee_documents' => [
             'driver' => 'local',
             'root' => storage_path('app/private/employee-documents'),

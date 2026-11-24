@@ -447,7 +447,7 @@ jobs:
     name: PostgreSQL Concurrency
     needs: changes
     if: ${{ always() }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16
@@ -502,9 +502,19 @@ jobs:
           DB_DATABASE: kojaya_test
           DB_USERNAME: kojaya
           DB_PASSWORD: kojaya
-      - name: Install PostgreSQL client tools
+      - name: Install PostgreSQL 16 client tools for the matching restore drill
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-16
+          pg_bin=/usr/lib/postgresql/16/bin
+          for tool in pg_dump pg_restore psql; do
+            version="$("$pg_bin/$tool" --version)"
+            [[ "$version" == *" 16."* ]]
+            printf '%s\n' "$version"
+          done
+          printf '%s\n' "$pg_bin" >> "$GITHUB_PATH"
       - name: PostgreSQL Backup and Restore Drill
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
         run: vendor/bin/phpunit --configuration phpunit.pgsql.xml --testsuite BackupRestoreDrill --display-skipped

@@ -54,7 +54,7 @@ class ReimbursementController extends Controller
             foreach ($validated['items'] as $index => $itemData) {
                 $path = null;
                 if ($request->hasFile("items.{$index}.receipt_file")) {
-                    $path = $request->file("items.{$index}.receipt_file")->store('reimbursements', 'public');
+                    $path = $request->file("items.{$index}.receipt_file")->store('reimbursements', 'erp_attachments');
                 }
 
                 ReimbursementItem::create([
@@ -80,6 +80,11 @@ class ReimbursementController extends Controller
         }
 
         $reimbursement->load(['items', 'user', 'approver']);
+        foreach ($reimbursement->items as $item) {
+            $item->setAttribute('download_url', $item->receipt_file_path
+                ? route('reimbursements.items.receipt', [$reimbursement, $item], false)
+                : null)->makeHidden('receipt_file_path');
+        }
 
         $approvalLogs = $reimbursement->approvalLogItems()
             ->map(fn ($log) => [

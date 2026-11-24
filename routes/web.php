@@ -110,6 +110,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('ess/attendance/check-out', [\App\Http\Controllers\AttendanceController::class, 'checkOutApi'])->name('ess.attendance.check-out');
     Route::get('ess/geofence', [\App\Http\Controllers\AttendanceController::class, 'geofence'])->name('ess.geofence');
 
+    // ERP files are served via authorized records, never via raw storage URLs.
+    Route::get('petty-cash/{account}/transactions/{transaction}/proof', [\App\Http\Controllers\ErpAttachmentDownloadController::class, 'pettyCash'])->name('petty-cash.transactions.proof');
+    Route::get('reimbursements/{reimbursement}/items/{item}/receipt', [\App\Http\Controllers\ErpAttachmentDownloadController::class, 'reimbursement'])->name('reimbursements.items.receipt');
+    Route::get('leaves/{leave}/attachment', [\App\Http\Controllers\ErpAttachmentDownloadController::class, 'leave'])->whereNumber('leave')->name('leaves.attachment');
+    Route::get('overtime/{overtimeRequest}/evidence', [\App\Http\Controllers\ErpAttachmentDownloadController::class, 'overtime'])->name('overtime.evidence');
+
     // Leave Management
     Route::get('leaves/self-service', [\App\Http\Controllers\LeaveController::class, 'selfService'])->name('leaves.self-service');
     Route::post('leaves/self-service', [\App\Http\Controllers\LeaveController::class, 'store'])->name('leaves.store');

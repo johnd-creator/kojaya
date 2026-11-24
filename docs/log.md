@@ -6,6 +6,10 @@
 **Current Status:** Internal Alpha / Active Development
 **Last Updated:** October 28, 2026
 
+## 2026-11-24 - Authorized ERP attachment downloads
+
+- Petty cash, reimbursement, leave and overtime downloads resolve from authenticated, organization-scoped records. New uploads use a private disk; authorized downloads can still read existing files. Project View reuses the existing authorized document route. Keep raw /storage blocked on the origin.
+
 ## 2026-11-07 - Integrated dependency security release qualification
 
 - Base the remediation branch on main `cf3f336fac8ed529373d6dcc8dc13c9f46caf3fc`; retain RC14 as a separate audit baseline. Update only the identified Composer and NPM dependency families, preserving Laravel 12, PHP 8.4, application/API implementation, and every migration and seeder.

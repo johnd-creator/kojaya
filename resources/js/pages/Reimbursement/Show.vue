@@ -39,7 +39,7 @@ interface ReimbursementItem {
   description: string;
   amount: number;
   receipt_date: string;
-  receipt_file_path: string | null;
+  download_url: string | null;
 }
 
 interface Reimbursement {
@@ -122,9 +122,6 @@ const pay = () => {
   );
 };
 
-const getReceiptUrl = (path: string) => {
-  return `/storage/${path}`;
-};
 </script>
 
 <template>
@@ -400,8 +397,8 @@ const getReceiptUrl = (path: string) => {
                 </td>
                 <td class="py-4 px-6">
                   <a
-                    v-if="item.receipt_file_path"
-                    :href="getReceiptUrl(item.receipt_file_path)"
+                    v-if="item.download_url"
+                    :href="item.download_url"
                     target="_blank"
                     class="text-indigo-600 hover:text-indigo-800 text-sm inline-flex items-center gap-1"
                   >

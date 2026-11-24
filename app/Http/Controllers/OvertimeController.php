@@ -57,6 +57,10 @@ class OvertimeController extends Controller
             ->paginate(20)
             ->withQueryString();
 
+        $overtimeRequests->through(fn (OvertimeRequest $record) => $record->setAttribute('download_url', $record->evidence_path
+            ? route('overtime.evidence', [$record], false)
+            : null)->makeHidden('evidence_path'));
+
         return Inertia::render('Overtime/Index', [
             'overtimeRequests' => $overtimeRequests,
             'filters' => $request->only(['status', 'organization_id', 'date_from', 'date_to']),
@@ -95,7 +99,7 @@ class OvertimeController extends Controller
 
         $evidencePath = null;
         if ($request->hasFile('evidence')) {
-            $evidencePath = $request->file('evidence')->store('overtime-evidence', 'public');
+            $evidencePath = $request->file('evidence')->store('overtime-evidence', 'erp_attachments');
         }
 
         OvertimeRequest::create([

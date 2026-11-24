@@ -240,10 +240,6 @@ const confirmDeleteDocument = (): void => {
   );
 };
 
-const getDocumentUrl = (path: string) => {
-  return `/storage/${path}`;
-};
-
 const openMobilizationDialog = (member: any) => {
   selectedTeamMember.value = member;
   mobilizationForm.status = member.status || "RECRUITMENT";
@@ -1027,8 +1023,8 @@ const submitMobilization = () => {
                         >{{ doc.status }}</Badge
                       >
                       <a
-                        v-if="doc.file_path"
-                        :href="getDocumentUrl(doc.file_path)"
+                        v-if="doc.download_url"
+                        :href="doc.download_url"
                         target="_blank"
                         class="text-sm text-indigo-600 hover:text-indigo-800"
                       >

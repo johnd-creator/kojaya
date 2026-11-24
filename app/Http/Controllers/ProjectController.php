@@ -82,9 +82,15 @@ class ProjectController extends Controller
     {
         $project->load(['organization', 'client', 'team.employee', 'tasks.assignee', 'milestones', 'documents', 'assetAllocations.asset']);
 
+        foreach ($project->documents as $document) {
+            $document->setAttribute('download_url', $document->file_path
+                ? route('projects.documents.download', [$project, $document], false)
+                : null)->makeHidden('file_path');
+        }
+
         $rootTasks = $project->tasks()->root()->with(['children.assignee', 'assignee'])->get();
 
-        $documents = $project->documents()->orderBy('created_at', 'desc')->get();
+        $documents = $project->documents->sortByDesc('created_at')->values();
 
         $availableAssets = \App\Models\Asset::where('status', 'ACTIVE')
             ->orderBy('name')

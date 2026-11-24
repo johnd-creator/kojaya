@@ -28,7 +28,7 @@ class PettyCashTransactionController extends Controller
         DB::transaction(function () use ($validated, $account, $request) {
             $path = null;
             if ($request->hasFile('proof_file')) {
-                $path = $request->file('proof_file')->store('petty_cash_proofs', 'public');
+                $path = $request->file('proof_file')->store('petty_cash_proofs', 'erp_attachments');
             }
 
             $transaction = PettyCashTransaction::create([

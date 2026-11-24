@@ -27,6 +27,7 @@ class OvertimeManagementTest extends TestCase
     public function test_user_can_create_overtime_request_with_evidence(): void
     {
         Storage::fake('public');
+        Storage::fake('erp_attachments');
         $org = Organization::factory()->create();
         $user = User::factory()->create(['organization_id' => $org->id]);
         $user->assignRole('HR Unit');
@@ -57,7 +58,8 @@ class OvertimeManagementTest extends TestCase
         $this->assertEquals(2.0, $ot->total_hours);
         $this->assertEquals('PENDING', $ot->status);
         $this->assertNotNull($ot->evidence_path);
-        Storage::disk('public')->assertExists($ot->evidence_path);
+        Storage::disk('erp_attachments')->assertExists($ot->evidence_path);
+        Storage::disk('public')->assertMissing($ot->evidence_path);
     }
 
     public function test_admin_can_approve_overtime_request(): void

@@ -31,7 +31,7 @@ interface Transaction {
   description: string;
   reference_no?: string;
   status: string;
-  proof_file?: string;
+  download_url?: string | null;
   user: User;
   created_at: string;
 }
@@ -240,8 +240,8 @@ const isTransactionModalOpen = ref(false);
                 </td>
                 <td class="py-4 px-6 text-right">
                   <a
-                    v-if="trx.proof_file"
-                    :href="'/storage/' + trx.proof_file"
+                    v-if="trx.download_url"
+                    :href="trx.download_url"
                     target="_blank"
                     class="text-indigo-600 hover:text-indigo-800 text-sm inline-flex items-center"
                   >

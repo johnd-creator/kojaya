@@ -32,6 +32,10 @@ class LeaveController extends Controller
             ->orderByDesc('created_at')
             ->paginate(10);
 
+        $leaves->through(fn (Leave $leave) => $leave->setAttribute('download_url', $leave->attachment_path
+            ? route('leaves.attachment', [$leave], false)
+            : null)->makeHidden('attachment_path'));
+
         return Inertia::render('Leave/SelfService', [
             'leaves' => $leaves,
             'leaveTypes' => LeaveType::orderBy('name')->get(),
@@ -72,7 +76,7 @@ class LeaveController extends Controller
 
         $attachmentPath = null;
         if ($request->hasFile('attachment')) {
-            $attachmentPath = $request->file('attachment')->store('leaves/attachments', 'public');
+            $attachmentPath = $request->file('attachment')->store('leaves/attachments', 'erp_attachments');
         }
 
         Leave::create([
@@ -103,6 +107,10 @@ class LeaveController extends Controller
         }
 
         $leaves = $query->orderByDesc('created_at')->paginate(15)->withQueryString();
+
+        $leaves->through(fn (Leave $leave) => $leave->setAttribute('download_url', $leave->attachment_path
+            ? route('leaves.attachment', [$leave], false)
+            : null)->makeHidden('attachment_path'));
 
         return Inertia::render('Leave/AdminIndex', [
             'leaves' => $leaves,

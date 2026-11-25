@@ -405,6 +405,10 @@ class MemberSelfServiceController extends Controller
         $gatewayExpiresAt = $this->parseGatewayExpiry($payment);
         $isPaid = $payment->gateway_status === 'PAID' || $payment->status === 'APPROVED';
         $isFailed = in_array($payment->gateway_status, ['FAILED', 'EXPIRED', 'CANCELLED'], true);
+        if ($payment->payment_method === 'TRANSFER' && filled($payment->proof_path) && blank($payment->gateway_provider)) {
+            $isPaid = $payment->status === 'APPROVED';
+            $isFailed = in_array($payment->status, ['REJECTED', 'VOID'], true);
+        }
 
         return response()->json([
             'data' => [

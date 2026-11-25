@@ -437,6 +437,7 @@ Approval pembayaran invoice memeriksa sisa tagihan di dalam transaksi; tagihan l
 GET /api/v1/member/dues/invoices?status=UNPAID&category=WAJIB&period=2026-05
 GET /api/v1/member/payments?status=APPROVED&category=WAJIB&start_date=2026-01-01&end_date=2026-05-31
 GET /api/v1/member/payments/{payment}/receipt
+GET /api/v1/member/payments/{payment}/status
 GET /api/v1/member/payments/{payment}/proof
 POST /api/v1/member/payments/proof
 Authorization: Bearer {token}
@@ -482,6 +483,14 @@ ability `member:read`. Akses asing ditolak 403, file hilang 404. Admin memakai
 `GET /cooperative/payments/{payment}/proof` dengan policy dan organisasi yang sama.
 Tombol **Lihat Bukti Transfer** tersedia di daftar desktop dan kartu mobile admin.
 Bukti unggahan berbeda dari receipt yang hanya tersedia setelah `APPROVED`.
+
+Untuk bukti transfer manual tanpa gateway, endpoint `/status` memakai hasil
+review koperasi: `PENDING` belum final, `APPROVED` adalah final dan lunas untuk
+pembayaran tersebut, sedangkan `REJECTED` atau `VOID` adalah final dan tidak
+lunas (`is_failed: true`). Klien boleh berhenti memeriksa status ketika
+`is_terminal: true`. `is_paid` menyatakan status pembayaran, bukan bahwa semua
+sisa tagihan sudah lunas. Pembayaran `VOID` tetap disembunyikan dari daftar
+riwayat, tetapi statusnya bisa dicek oleh pemilik menggunakan ID pengajuan.
 
 Android saat ini menampilkan **Dalam tahap pengembangan** pada QRIS/VA/e-wallet
 dan checkout agregator (iuran, toko, kopi), tanpa membuat sesi atau memanggil

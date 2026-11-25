@@ -217,6 +217,35 @@ class ManualTransferProofFlowTest extends TestCase
         $this->assertSame(1, $payment->approvalLogs()->count());
     }
 
+    public function test_mobile_status_stops_waiting_after_manual_transfer_is_cancelled_or_approved(): void
+    {
+        $cancelled = $this->postJson('/api/v1/member/payments/proof', $this->payload())->assertCreated()->json('data.id');
+        $approved = $this->postJson('/api/v1/member/payments/proof', $this->payload())->assertCreated()->json('data.id');
+
+        $this->getJson("/api/v1/member/payments/{$cancelled}/status")->assertOk()
+            ->assertJsonPath('data.status', 'PENDING')
+            ->assertJsonPath('data.is_paid', false)
+            ->assertJsonPath('data.is_failed', false)
+            ->assertJsonPath('data.is_terminal', false);
+
+        $this->actingAs($this->admin, 'web');
+        $this->post(route('cooperative.payments.cancel', $cancelled), ['reason' => 'Pengajuan ganda.'])->assertSessionHasNoErrors();
+        $this->post(route('cooperative.payments.approve', $approved))->assertSessionHasNoErrors();
+
+        Sanctum::actingAs($this->owner, ['member:read']);
+        $this->getJson("/api/v1/member/payments/{$cancelled}/status")->assertOk()
+            ->assertJsonPath('data.status', 'VOID')
+            ->assertJsonPath('data.gateway_status', null)
+            ->assertJsonPath('data.is_paid', false)
+            ->assertJsonPath('data.is_failed', true)
+            ->assertJsonPath('data.is_terminal', true);
+        $this->getJson("/api/v1/member/payments/{$approved}/status")->assertOk()
+            ->assertJsonPath('data.status', 'APPROVED')
+            ->assertJsonPath('data.is_paid', true)
+            ->assertJsonPath('data.is_failed', false)
+            ->assertJsonPath('data.is_terminal', true);
+    }
+
     public function test_cancellation_requires_reason_and_organization_authority_and_cannot_cancel_posted_payment(): void
     {
         $id = $this->postJson('/api/v1/member/payments/proof', $this->payload())->assertCreated()->json('data.id');

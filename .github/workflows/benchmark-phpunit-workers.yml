@@ -1,0 +1,144 @@
+name: Kojaya PHPUnit worker benchmark
+on:
+  push:
+    branches: [codex/benchmark-phpunit-workers-20261202]
+    paths: ['.github/workflows/benchmark-phpunit-workers.yml']
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    name: Same-runner A/B • shard 3 of 6
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      APP_ENV: testing
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 86de13adc0b635889780e4316648d425b80ec526
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, ctype, fileinfo, json, mbstring, openssl, pdo, pdo_sqlite, tokenizer, xml
+          coverage: xdebug
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Record runner constraints and exact source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "86de13adc0b635889780e4316648d425b80ec526"
+          lsb_release -ds
+          nproc
+          for f in /sys/fs/cgroup/cpu.max /sys/fs/cgroup/cpuset.cpus.effective; do
+            if [ -r "$f" ]; then printf '%s: ' "$f"; cat "$f"; fi
+          done
+          taskset -pc $$
+          php -v
+          php --ri xdebug | head -15
+          sha256sum composer.lock package-lock.json bin/ci/phpunit-timings.json phpunit.xml
+      - name: Install locked dependencies and build exact-source frontend
+        run: |
+          set -euo pipefail
+          composer install --no-interaction --prefer-dist --no-progress
+          npm ci --prefer-offline --no-audit
+          cp .env.example .env
+          php artisan key:generate
+          npm run build
+          export GITHUB_SHA="$(git rev-parse HEAD)"
+          php bin/ci/frontend-artifact create public/build
+          php bin/ci/frontend-artifact verify public/build
+          php bin/ci/phpunit-shard verify --total=6
+          mkdir -p build/worker-benchmark
+          php bin/ci/phpunit-shard generate-config --shard=3 --total=6 --output=phpunit.shard.xml --coverage-file=build/worker-benchmark/current.cov --junit-file=build/worker-benchmark/current.xml
+          python3 - <<'PY'
+          import xml.etree.ElementTree as E
+          env={n.get("name"):n.get("value") for n in E.parse("phpunit.shard.xml").iter("env")}
+          assert env.get("DB_CONNECTION") == "sqlite" and env.get("DB_DATABASE") == ":memory:", "Expected isolated SQLite"
+          PY
+      - name: Run identical PHPUnit shard with two and four processes
+        env:
+          COLLISION_PRINTER_PROFILE: 'true'
+          XDEBUG_MODE: coverage
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+        run: |
+          set -euo pipefail
+          out=build/worker-benchmark
+          result=0
+          for workers in 2 4; do
+            echo "::group::${workers} processes"
+            start=$(date +%s%N)
+            if /usr/bin/time -f 'wall_seconds=%e user_seconds=%U sys_seconds=%S max_rss_kib=%M' -o "$out/${workers}.time" php artisan test --compact --parallel --processes="$workers" --configuration=phpunit.shard.xml; then
+              status=0
+            else
+              status=$?
+              result=1
+            fi
+            end=$(date +%s%N)
+            printf 'BENCHMARK workers=%s exit=%s elapsed_ms=%s\n' "$workers" "$status" "$(((end-start)/1000000))"
+            cat "$out/${workers}.time"
+            for ext in cov xml; do
+              if [[ -s "$out/current.$ext" ]]; then mv "$out/current.$ext" "$out/${workers}.$ext"; else result=1; fi
+            done
+            echo "::endgroup::"
+          done
+          exit "$result"
+      - name: Verify identical test IDs, counts and line coverage
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from collections import Counter
+          import xml.etree.ElementTree as E
+          def load(n):
+              cases = list(E.parse(f"build/worker-benchmark/{n}.xml").iter("testcase"))
+              assert cases and not any(c.find(t) is not None for c in cases for t in ("failure","error","skipped"))
+              return Counter((c.get("class") or c.get("classname"),c.get("file"),c.get("name")) for c in cases), len(cases), sum(int(c.get("assertions","0")) for c in cases)
+          a,b=load(2),load(4)
+          assert a==b and a[2]>0, "Test identities or assertion counts differ"
+          print(f"BENCHMARK_PARITY tests={a[1]} assertions={a[2]} failures=0 skips=0")
+          PY
+          php <<'PHP'
+          <?php
+          require 'vendor/autoload.php';
+          function coverage(int $workers): array {
+              $cov = require "build/worker-benchmark/$workers.cov";
+              if (!$cov instanceof \SebastianBergmann\CodeCoverage\CodeCoverage) {
+                  throw new RuntimeException('Invalid coverage artifact');
+              }
+              $lines = $cov->getData()->lineCoverage();
+              foreach ($lines as &$file) {
+                  foreach ($file as &$line) {
+                      $line = $line === null ? -1 : (int) ($line !== []);
+                  }
+                  ksort($file);
+                  unset($line);
+              }
+              unset($file);
+              ksort($lines);
+              return $lines;
+          }
+          $a = coverage(2);
+          $b = coverage(4);
+          $covered = 0;
+          $executable = 0;
+          foreach ($a as $file) {
+              foreach ($file as $line) {
+                  $covered += (int) ($line === 1);
+                  $executable += (int) ($line !== -1);
+              }
+          }
+          printf("BENCHMARK_COVERAGE executable=%d covered=%d identical=%s\n", $executable, $covered, $a === $b ? 'yes' : 'no');
+          if ($a !== $b || $covered === 0) exit(1);
+          PHP
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phpunit-worker-benchmark
+          path: |
+            build/worker-benchmark/*.xml
+            build/worker-benchmark/*.cov
+            build/worker-benchmark/*.time
+          retention-days: 2

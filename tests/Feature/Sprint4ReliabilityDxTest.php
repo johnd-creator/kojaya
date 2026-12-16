@@ -25,6 +25,16 @@ class Sprint4ReliabilityDxTest extends TestCase
         Queue::fake();
 
         $user = User::factory()->create();
+        $user->notificationPreference()->create(['push_enabled' => true]);
+        $this->mock(\App\Services\Integrations\FcmAccessTokenProvider::class, function ($mock): void {
+            $mock->shouldReceive('isConfigured')->andReturn(true);
+            $mock->shouldReceive('projectId')->andReturn('kojaya-test');
+            $mock->shouldReceive('accessToken')->andReturn('synthetic-access-token');
+        });
+        \Illuminate\Support\Facades\Http::preventStrayRequests();
+        \Illuminate\Support\Facades\Http::fake([
+            'https://fcm.googleapis.com/v1/projects/kojaya-test/messages:send' => \Illuminate\Support\Facades\Http::response([], 503),
+        ]);
 
         MobileDeviceToken::query()->create([
             'user_id' => $user->id,

@@ -28,6 +28,11 @@ class NotificationService
 
     public function sendDatabase(User $user, string $title, string $message, array $data = []): bool
     {
+        $channels = $user->notificationPreference()->first()?->getEnabledChannels() ?? ['database'];
+        if (! in_array('database', $channels, true)) {
+            return false;
+        }
+
         try {
             $user->notifications()->create([
                 'id' => \Illuminate\Support\Str::uuid(),
@@ -51,16 +56,16 @@ class NotificationService
 
     public function send(User $user, array $channels, object $notification): void
     {
-        $preference = $user->notificationPreference;
+        $preference = $user->notificationPreference()->first();
 
         if ($preference) {
             $enabledChannels = $preference->getEnabledChannels();
             $channels = array_intersect($channels, $enabledChannels);
         }
 
-        foreach ($channels as $channel) {
+        foreach (array_intersect($channels, $notification->via($user)) as $channel) {
             try {
-                $user->notifyNow($notification);
+                $user->notifyNow($notification, [$channel]);
             } catch (\Exception $e) {
                 Log::error("Failed to send {$channel} notification to user {$user->id}: ".$e->getMessage());
             }

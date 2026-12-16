@@ -4,6 +4,7 @@ namespace App\Services\Cooperative;
 
 use App\Models\CooperativeNotificationOutbox;
 use App\Models\User;
+use App\Services\NotificationOutboxService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -33,6 +34,24 @@ class CooperativeNotificationOutboxService
             ->where('deduplication_key', $deduplicationKey)
             ->where('user_id', $user->id)
             ->first();
+    }
+
+    public function enqueueAndDeliverForUser(User $user, string $deduplicationKey, array $payload): void
+    {
+        DB::transaction(function () use ($user, $deduplicationKey, $payload): void {
+            $entry = $this->enqueueForUser($user, $deduplicationKey, $payload)
+                ?? CooperativeNotificationOutbox::query()
+                    ->where('user_id', $user->getKey())
+                    ->where('deduplication_key', $deduplicationKey)
+                    ->where('status', CooperativeNotificationOutbox::STATUS_PENDING)
+                    ->where('available_at', '<=', now())
+                    ->lockForUpdate()
+                    ->first();
+
+            if ($entry !== null) {
+                $this->deliver($entry);
+            }
+        });
     }
 
     /**
@@ -71,7 +90,8 @@ class CooperativeNotificationOutboxService
             $notificationUuid = $locked->id;
 
             try {
-                $this->dispatchNotification($locked->user_id, $notificationUuid, $payload);
+                // Roll back both channels before scheduling a retry.
+                DB::transaction(fn () => $this->dispatchNotification($locked->user_id, $notificationUuid, $payload));
 
                 $locked->forceFill([
                     'status' => CooperativeNotificationOutbox::STATUS_DELIVERED,
@@ -147,6 +167,22 @@ class CooperativeNotificationOutboxService
 
         if ($user === null) {
             return;
+        }
+
+        $event = $payload['event_type'] ?? '';
+        if (str_starts_with($event, 'member.')) {
+            $channels = $user->notificationPreference?->getEnabledChannels() ?? ['database'];
+            if (in_array('push', $channels, true)) {
+                app(NotificationOutboxService::class)->enqueuePush($user, $event, [
+                    'title' => $payload['title'] ?? 'Kojaya',
+                    'message' => $payload['message'] ?? 'Ada pembaruan dari koperasi.',
+                    'data' => ['event_type' => $event],
+                ]);
+            }
+
+            if (! in_array('database', $channels, true)) {
+                return;
+            }
         }
 
         DB::table('notifications')->insertOrIgnore([

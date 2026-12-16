@@ -5,7 +5,6 @@ namespace App\Services\Integrations;
 use App\Exceptions\PushDeliveryException;
 use App\Models\MobileDeviceToken;
 use App\Models\User;
-use App\Services\NotificationService;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -17,7 +16,6 @@ class PushNotificationService
     private int $retryAfterSeconds = 60;
 
     public function __construct(
-        private readonly NotificationService $notificationService,
         private readonly FcmAccessTokenProvider $accessTokenProvider,
     ) {}
 
@@ -28,16 +26,18 @@ class PushNotificationService
     {
         $this->retryableFailure = false;
         $this->retryAfterSeconds = 60;
+        // Check again at delivery time: members can opt out while a job is queued.
+        $channels = $user->notificationPreference()->first()?->getEnabledChannels() ?? [];
+        if (! in_array('push', $channels, true)) {
+            return 0;
+        }
+
         $tokens = MobileDeviceToken::query()
+            ->when(str_starts_with($data['event_type'] ?? '', 'member.'), fn ($query) => $query->where('app', 'member'))
             ->where('user_id', $user->id)
             ->whereNull('revoked_at')
             ->orderBy('id')
             ->get();
-
-        $this->notificationService->sendDatabase($user, $title, $message, [
-            'channel' => 'push',
-            ...$data,
-        ]);
 
         $fcmTargets = $tokens->where('platform', 'android')->whereNotNull('push_token');
         $sent = 0;

@@ -556,7 +556,20 @@ class CooperativeNotificationDispatcher
             return;
         }
 
-        $this->notifyUsers(collect([$user]), $payload);
+        if (! str_starts_with($payload['event_type'], 'member.')) {
+            $this->notifyUsers(collect([$user]), $payload);
+
+            return;
+        }
+
+        // Existing inbox entries may predate outbox-based member delivery.
+        if (isset($payload['deduplication_key']) && $user->notifications()
+            ->where('data->deduplication_key', $payload['deduplication_key'])->exists()) {
+            return;
+        }
+
+        app(CooperativeNotificationOutboxService::class)
+            ->enqueueAndDeliverForUser($user, $payload['deduplication_key'] ?? (string) Str::uuid(), $payload);
     }
 
     /**

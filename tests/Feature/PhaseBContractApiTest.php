@@ -719,6 +719,7 @@ class PhaseBContractApiTest extends TestCase
         });
 
         $user = User::factory()->create();
+        $user->notificationPreference()->create(['push_enabled' => true]);
         $validToken = MobileDeviceToken::query()->create([
             'user_id' => $user->id,
             'app' => 'member',

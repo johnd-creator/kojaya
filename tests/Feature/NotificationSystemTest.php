@@ -219,6 +219,36 @@ class NotificationSystemTest extends TestCase
         ]);
     }
 
+    public function test_member_preferences_control_both_channels_independently(): void
+    {
+        \Illuminate\Support\Facades\Queue::fake();
+        $user = User::factory()->create();
+        Sanctum::actingAs($user, ['member:read', 'member:write']);
+        $outbox = app(\App\Services\Cooperative\CooperativeNotificationOutboxService::class);
+        $path = '/api/v1/member/notifications/preferences';
+
+        foreach ([[], ['push'], ['database'], ['database', 'push']] as $index => $channels) {
+            $inbox = in_array('database', $channels, true);
+            $push = in_array('push', $channels, true);
+            $this->putJson($path, [
+                'channels' => $channels,
+                'database_enabled' => $inbox,
+                'push_enabled' => $push,
+            ])->assertOk()->assertJsonPath('success', true);
+            $this->getJson($path)->assertOk()->assertJsonPath('data.channels', $channels);
+
+            $event = "member.test.{$index}";
+            $entry = $outbox->enqueueForUser($user, $event, [
+                'event_type' => $event, 'title' => 'Kojaya', 'message' => 'Pembaruan',
+            ]);
+            $outbox->deliver($entry);
+            $outbox->deliver($entry);
+            $this->assertSame((int) $inbox, $user->notifications()->whereKey($entry->id)->count());
+            $this->assertSame((int) $push, \App\Models\NotificationOutbox::query()
+                ->where('user_id', $user->id)->where('channel', 'push')->where('event_type', $event)->count());
+        }
+    }
+
     public function test_member_token_notifications_contract_matches_session_api(): void
     {
         $user = User::factory()->create();

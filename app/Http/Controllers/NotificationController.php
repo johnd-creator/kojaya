@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Concerns\ResolvesApiPageSize;
 use App\Http\Requests\UpdateNotificationPreferencesRequest;
 use App\Http\Resources\NotificationResource;
-use App\Models\NotificationPreference;
 use App\Models\User;
 use App\Services\NotificationService;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
@@ -111,10 +110,11 @@ class NotificationController extends Controller
     {
         $validated = $request->validated();
 
-        $preference = $this->currentUser()->notificationPreference ?? new NotificationPreference;
-        $preference->user_id = Auth::id();
+        $user = $this->currentUser();
+        $preference = $user->notificationPreference()->firstOrNew([]);
         $preference->fill($validated);
         $preference->save();
+        $user->setRelation('notificationPreference', $preference);
 
         return response()->json([
             'success' => true,

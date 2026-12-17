@@ -84,7 +84,9 @@ class PaymentNotificationOutboxTest extends TestCase
 
         $notification = $user->notifications()
             ->where('type', 'App\\Notifications\\CooperativeDatabaseNotification')
-            ->where('id', CooperativeNotificationOutbox::query()->firstOrFail()->id)
+            ->where('id', CooperativeNotificationOutbox::query()
+                ->where('deduplication_key', "member.pos.sale_completed:{$transaction->id}")
+                ->firstOrFail()->id)
             ->firstOrFail();
         $this->assertSame(1, $user->notifications()->whereKey($notification->id)->count(), 'C5: exactly one delivered member notification');
         $this->assertSame('member.pos.sale_completed', $notification->data['event_type']);

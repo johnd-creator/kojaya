@@ -17,7 +17,6 @@ permissions:
 env:
   APP_ENV: testing
   CI_PHP_VERSION: '8.4'
-  PHPUNIT_SHARD_COUNT: '6'
 
 jobs:
   changes:
@@ -47,6 +46,8 @@ jobs:
 
       - name: Configure validated deterministic shard matrix
         id: shards
+        env:
+          PHPUNIT_SHARD_COUNT: ${{ steps.classify.outputs.docs_only == 'true' && '1' || github.event_name == 'pull_request' && '8' || '6' }}
         run: php bin/ci/phpunit-shard matrix --total="$PHPUNIT_SHARD_COUNT" >> "$GITHUB_OUTPUT"
 
   dependency-audit:

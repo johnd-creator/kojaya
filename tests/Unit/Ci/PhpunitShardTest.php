@@ -42,7 +42,7 @@ class PhpunitShardTest extends TestCase
         foreach ($files as $index => $path) {
             $history['files'][$path] = ['milliseconds' => 1000 * ($index + 1), 'sha256' => hash_file('sha256', $this->directory.'/'.$path)];
         }
-        foreach ([2, 4, 5, 6] as $total) {
+        foreach ([1, 2, 4, 5, 6, 8] as $total) {
             $first = partitionFiles($files, $total, $this->directory, $history);
             $this->assertSame($first, partitionFiles(array_reverse($files), $total, $this->directory, $history));
             $assigned = array_merge(...array_column($first, 'files'));
@@ -56,7 +56,7 @@ class PhpunitShardTest extends TestCase
     public function test_matrix_outputs_use_the_selected_count_and_reject_malformed_counts(): void
     {
         $script = dirname(__DIR__, 3).'/bin/ci/phpunit-shard';
-        foreach ([2, 4, 5, 6] as $count) {
+        foreach ([1, 2, 4, 5, 6, 8] as $count) {
             $process = new Process([PHP_BINARY, $script, 'matrix', '--total='.$count]);
             $process->mustRun();
             $this->assertSame('shard_count='.$count.PHP_EOL.'shard_matrix='.json_encode(range(1, $count)).PHP_EOL, $process->getOutput());

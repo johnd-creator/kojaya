@@ -7,12 +7,16 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
 env:
   APP_ENV: testing
-  PHPUNIT_SHARD_COUNT: '6'
+  CI_PHP_VERSION: '8.4'
 
 jobs:
   changes:
@@ -42,6 +46,8 @@ jobs:
 
       - name: Configure validated deterministic shard matrix
         id: shards
+        env:
+          PHPUNIT_SHARD_COUNT: ${{ steps.classify.outputs.docs_only == 'true' && '1' || github.event_name == 'pull_request' && '8' || '6' }}
         run: php bin/ci/phpunit-shard matrix --total="$PHPUNIT_SHARD_COUNT" >> "$GITHUB_OUTPUT"
 
   dependency-audit:
@@ -63,15 +69,13 @@ jobs:
       - uses: shivammathur/setup-php@v2
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
         with:
-          php-version: '8.4'
+          php-version: ${{ env.CI_PHP_VERSION }}
           extensions: bcmath, ctype, fileinfo, json, mbstring, openssl, pdo, pdo_sqlite, tokenizer, xml
       - uses: actions/setup-node@v4
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
         with:
           node-version: '22'
           cache: npm
-      - run: composer install --no-interaction --prefer-dist --no-progress
-        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
       - run: npm ci --prefer-offline --no-audit
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
       - name: Verify dependency security regressions
@@ -101,8 +105,23 @@ jobs:
       - uses: shivammathur/setup-php@v2
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
         with:
-          php-version: '8.4'
+          php-version: ${{ env.CI_PHP_VERSION }}
           extensions: bcmath, ctype, fileinfo, json, mbstring, openssl, pdo, pdo_sqlite, tokenizer, xml
+      - name: Locate Composer package cache
+        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
+        id: composer-cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          cache_dir="$(composer config cache-files-dir --absolute)"
+          test -n "$cache_dir"
+          printf 'path=%s\n' "$cache_dir" >> "$GITHUB_OUTPUT"
+      - name: Cache Composer package downloads
+        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.path }}
+          key: composer-dist-v1-${{ runner.os }}-${{ runner.arch }}-php${{ env.CI_PHP_VERSION }}-${{ hashFiles('composer.lock') }}
       - run: composer install --no-interaction --prefer-dist --no-progress
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
       - run: vendor/bin/pint --test --parallel --max-processes=2
@@ -127,13 +146,28 @@ jobs:
       - uses: shivammathur/setup-php@v2
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
         with:
-          php-version: '8.4'
+          php-version: ${{ env.CI_PHP_VERSION }}
           extensions: bcmath, ctype, fileinfo, json, mbstring, openssl, pdo, pdo_sqlite, tokenizer, xml
       - uses: actions/setup-node@v4
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
         with:
           node-version: '22'
           cache: npm
+      - name: Locate Composer package cache
+        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
+        id: composer-cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          cache_dir="$(composer config cache-files-dir --absolute)"
+          test -n "$cache_dir"
+          printf 'path=%s\n' "$cache_dir" >> "$GITHUB_OUTPUT"
+      - name: Cache Composer package downloads
+        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.path }}
+          key: composer-dist-v1-${{ runner.os }}-${{ runner.arch }}-php${{ env.CI_PHP_VERSION }}-${{ hashFiles('composer.lock') }}
       - run: composer install --no-interaction --prefer-dist --no-progress
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
       - run: npm ci --prefer-offline --no-audit
@@ -142,10 +176,7 @@ jobs:
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
       - run: php artisan key:generate
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
-      - run: php artisan wayfinder:generate
-        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
-        env:
-          APP_ENV: local
+      # Vite generates Wayfinder with form variants before transforming assets.
       - run: npm run build
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
       - name: Bind frontend artifact to exact source and file digests
@@ -181,8 +212,23 @@ jobs:
       - uses: shivammathur/setup-php@v2
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
         with:
-          php-version: '8.4'
+          php-version: ${{ env.CI_PHP_VERSION }}
           extensions: bcmath, ctype, fileinfo, json, mbstring, openssl, pdo, pdo_sqlite, tokenizer, xml
+      - name: Locate Composer package cache
+        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
+        id: composer-cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          cache_dir="$(composer config cache-files-dir --absolute)"
+          test -n "$cache_dir"
+          printf 'path=%s\n' "$cache_dir" >> "$GITHUB_OUTPUT"
+      - name: Cache Composer package downloads
+        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.path }}
+          key: composer-dist-v1-${{ runner.os }}-${{ runner.arch }}-php${{ env.CI_PHP_VERSION }}-${{ hashFiles('composer.lock') }}
       - run: composer install --no-interaction --prefer-dist --no-progress
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
       - run: cp .env.example .env
@@ -239,9 +285,24 @@ jobs:
       - uses: shivammathur/setup-php@v2
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
         with:
-          php-version: '8.4'
+          php-version: ${{ env.CI_PHP_VERSION }}
           extensions: bcmath, ctype, fileinfo, json, mbstring, openssl, pdo, pdo_sqlite, tokenizer, xml
           coverage: xdebug
+      - name: Locate Composer package cache
+        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
+        id: composer-cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          cache_dir="$(composer config cache-files-dir --absolute)"
+          test -n "$cache_dir"
+          printf 'path=%s\n' "$cache_dir" >> "$GITHUB_OUTPUT"
+      - name: Cache Composer package downloads
+        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.path }}
+          key: composer-dist-v1-${{ runner.os }}-${{ runner.arch }}-php${{ env.CI_PHP_VERSION }}-${{ hashFiles('composer.lock') }}
       - run: composer install --no-interaction --prefer-dist --no-progress
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
       - uses: actions/download-artifact@v4
@@ -311,8 +372,23 @@ jobs:
       - uses: shivammathur/setup-php@v2
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
         with:
-          php-version: '8.4'
+          php-version: ${{ env.CI_PHP_VERSION }}
           extensions: bcmath, ctype, fileinfo, json, mbstring, openssl, pdo, pdo_sqlite, tokenizer, xml
+      - name: Locate Composer package cache
+        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
+        id: composer-cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          cache_dir="$(composer config cache-files-dir --absolute)"
+          test -n "$cache_dir"
+          printf 'path=%s\n' "$cache_dir" >> "$GITHUB_OUTPUT"
+      - name: Cache Composer package downloads
+        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.path }}
+          key: composer-dist-v1-${{ runner.os }}-${{ runner.arch }}-php${{ env.CI_PHP_VERSION }}-${{ hashFiles('composer.lock') }}
       - run: composer install --no-interaction --prefer-dist --no-progress
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
       - uses: actions/download-artifact@v4
@@ -357,8 +433,23 @@ jobs:
       - uses: shivammathur/setup-php@v2
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
         with:
-          php-version: '8.4'
+          php-version: ${{ env.CI_PHP_VERSION }}
           extensions: bcmath, ctype, fileinfo, json, mbstring, openssl, pdo, pdo_sqlite, tokenizer, xml
+      - name: Locate Composer package cache
+        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
+        id: composer-cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          cache_dir="$(composer config cache-files-dir --absolute)"
+          test -n "$cache_dir"
+          printf 'path=%s\n' "$cache_dir" >> "$GITHUB_OUTPUT"
+      - name: Cache Composer package downloads
+        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.path }}
+          key: composer-dist-v1-${{ runner.os }}-${{ runner.arch }}-php${{ env.CI_PHP_VERSION }}-${{ hashFiles('composer.lock') }}
       - run: composer install --no-interaction --prefer-dist --no-progress
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
       - uses: actions/download-artifact@v4
@@ -396,8 +487,23 @@ jobs:
       - uses: shivammathur/setup-php@v2
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
         with:
-          php-version: '8.4'
+          php-version: ${{ env.CI_PHP_VERSION }}
           extensions: bcmath, ctype, fileinfo, json, mbstring, openssl, pdo, pdo_sqlite, tokenizer, xml
+      - name: Locate Composer package cache
+        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
+        id: composer-cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          cache_dir="$(composer config cache-files-dir --absolute)"
+          test -n "$cache_dir"
+          printf 'path=%s\n' "$cache_dir" >> "$GITHUB_OUTPUT"
+      - name: Cache Composer package downloads
+        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.path }}
+          key: composer-dist-v1-${{ runner.os }}-${{ runner.arch }}-php${{ env.CI_PHP_VERSION }}-${{ hashFiles('composer.lock') }}
       - run: composer install --no-interaction --prefer-dist --no-progress
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
       - run: cp .env.example .env
@@ -432,8 +538,23 @@ jobs:
       - uses: shivammathur/setup-php@v2
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
         with:
-          php-version: '8.4'
+          php-version: ${{ env.CI_PHP_VERSION }}
           extensions: bcmath, ctype, fileinfo, json, mbstring, openssl, pdo, pdo_sqlite, tokenizer, xml
+      - name: Locate Composer package cache
+        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
+        id: composer-cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          cache_dir="$(composer config cache-files-dir --absolute)"
+          test -n "$cache_dir"
+          printf 'path=%s\n' "$cache_dir" >> "$GITHUB_OUTPUT"
+      - name: Cache Composer package downloads
+        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.path }}
+          key: composer-dist-v1-${{ runner.os }}-${{ runner.arch }}-php${{ env.CI_PHP_VERSION }}-${{ hashFiles('composer.lock') }}
       - run: composer install --no-interaction --prefer-dist --no-progress
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
       - run: cp .env.example .env
@@ -476,8 +597,23 @@ jobs:
       - uses: shivammathur/setup-php@v2
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
         with:
-          php-version: '8.4'
+          php-version: ${{ env.CI_PHP_VERSION }}
           extensions: bcmath, ctype, fileinfo, json, mbstring, openssl, pdo, pdo_pgsql, pdo_sqlite, tokenizer, xml
+      - name: Locate Composer package cache
+        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
+        id: composer-cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          cache_dir="$(composer config cache-files-dir --absolute)"
+          test -n "$cache_dir"
+          printf 'path=%s\n' "$cache_dir" >> "$GITHUB_OUTPUT"
+      - name: Cache Composer package downloads
+        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.path }}
+          key: composer-dist-v1-${{ runner.os }}-${{ runner.arch }}-php${{ env.CI_PHP_VERSION }}-${{ hashFiles('composer.lock') }}
       - run: composer install --no-interaction --prefer-dist --no-progress
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'
       - run: cp .env.example .env
@@ -557,7 +693,7 @@ jobs:
         if: needs.changes.outputs.docs_only != 'true'
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.4'
+          php-version: ${{ env.CI_PHP_VERSION }}
           extensions: bcmath, ctype, fileinfo, json, mbstring, openssl, pdo, pdo_sqlite, tokenizer, xml
           tools: composer:v2
 
@@ -568,6 +704,21 @@ jobs:
           node-version: '22'
           cache: npm
 
+      - name: Locate Composer package cache
+        if: needs.changes.outputs.docs_only != 'true'
+        id: composer-cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          cache_dir="$(composer config cache-files-dir --absolute)"
+          test -n "$cache_dir"
+          printf 'path=%s\n' "$cache_dir" >> "$GITHUB_OUTPUT"
+      - name: Cache Composer package downloads
+        if: needs.changes.outputs.docs_only != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.path }}
+          key: composer-dist-v1-${{ runner.os }}-${{ runner.arch }}-php${{ env.CI_PHP_VERSION }}-${{ hashFiles('composer.lock') }}
       - name: Install PHP dependencies
         if: needs.changes.outputs.docs_only != 'true'
         run: composer install --no-interaction --prefer-dist --no-progress
@@ -622,7 +773,7 @@ jobs:
         if: needs.changes.outputs.docs_only != 'true'
         run: |
           npx playwright install --with-deps chromium
-          sudo apt-get update
+          # Playwright --with-deps refreshes the APT package index on Ubuntu.
           sudo apt-get install --no-install-recommends -y fonts-dejavu fonts-noto-core fonts-noto-ui-core
 
       - name: Prepare isolated deterministic Playwright environment

@@ -1,5 +1,33 @@
 # CI-PERF-02 — full CI execution performance
 
+## PR scheduling update — 2026-12-18
+
+[CI #622 on PR #126](https://github.com/johnd-creator/kojaya/actions/runs/46777485199)
+completed successfully. PHPUnit shard jobs took 21m00s to 41m39s. Frontend
+build took 65s and aggregation took 37s. The new timing manifest comes from
+the aggregation job's JUnit measurements for 319 files and 3,578 test cases
+at merge SHA `4db2e8bb7d52c1bda147fbf049da65119824ba6f`. Changed and new
+files still use the static fallback.
+
+The classification step selects eight shards on full pull requests and six
+on full push and manual runs. Documentation-only runs retain one no-op shard.
+The same count drives verification, scheduling, configuration and aggregation.
+Both CI and UI Audit cancel superseded runs of the same PR independently.
+Push and manual runs keep separate groups.
+
+The lockfile audit runs without installing PHP dependencies. Vite generates
+Wayfinder during the build. Playwright's Linux dependency installation refreshes
+the package index before fonts are installed. The separate Playwright build,
+generated drift check, Xdebug coverage, test thresholds and final gates remain.
+
+On the 319-file PR candidate, estimated average worker time per shard
+falls from 3,804s to 2,853s. This is a scheduling estimate. Actual elapsed
+time depends on runner availability and speed. Two extra job setups can add
+billable runner minutes. Compare the slowest shard, total runner minutes and
+end-to-end time on the next full PR with CI #622.
+
+## Historical assessment
+
 Assessment date: 2026-10-04 (Asia/Jakarta).
 
 Scope: CI workflow, CI helpers and their tests/documentation only. Bundle A

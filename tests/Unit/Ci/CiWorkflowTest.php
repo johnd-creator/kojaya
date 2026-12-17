@@ -38,6 +38,15 @@ class CiWorkflowTest extends TestCase
         }
     }
 
+    public function test_only_superseded_runs_of_the_same_pull_request_and_workflow_are_cancelled(): void
+    {
+        foreach (['ci', 'ui-audit'] as $name) {
+            $workflow = Yaml::parseFile($this->root().'/.github/workflows/'.$name.'.yml');
+            $this->assertSame("\${{ github.event_name == 'pull_request' }}", $workflow['concurrency']['cancel-in-progress']);
+            $this->assertSame("\${{ github.workflow }}-\${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}", $workflow['concurrency']['group']);
+        }
+    }
+
     public function test_readiness_runs_in_parallel_and_final_decision_keeps_all_mandatory_gates(): void
     {
         $workflow = Yaml::parseFile($this->root().'/.github/workflows/ci.yml');
@@ -48,7 +57,9 @@ class CiWorkflowTest extends TestCase
         $this->assertCount(12, $jobs['phase4-readiness']['needs']);
         $this->assertSame('PHPUnit Parallel', $jobs['unit-feature-tests']['name']);
         $this->assertFalse($jobs['phpunit-shard']['strategy']['fail-fast']);
-        $this->assertSame('6', $workflow['env']['PHPUNIT_SHARD_COUNT']);
+        $matrix = array_column($jobs['changes']['steps'], null, 'id')['shards'];
+        $this->assertSame("\${{ steps.classify.outputs.docs_only == 'true' && '1' || github.event_name == 'pull_request' && '8' || '6' }}", $matrix['env']['PHPUNIT_SHARD_COUNT']);
+        $this->assertStringContainsString('matrix --total="$PHPUNIT_SHARD_COUNT"', $matrix['run']);
         $this->assertSame('${{ fromJSON(needs.changes.outputs.shard_matrix) }}', $jobs['phpunit-shard']['strategy']['matrix']['shard']);
         $this->assertSame('${{ steps.shards.outputs.shard_count }}', $jobs['changes']['outputs']['shard_count']);
         foreach (['phpunit-shard', 'unit-feature-tests', 'phase4-execution'] as $job) {

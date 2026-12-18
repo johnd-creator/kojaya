@@ -11,6 +11,12 @@
 - Versi bawaan aplikasi menjadi `1.0.3`. Login dan sidebar membaca versi yang sama melalui Inertia. Deployment yang menetapkan `APP_VERSION` perlu menggunakan `1.0.3` dan membangun ulang cache konfigurasi bila diaktifkan.
 - Rilis mencakup perbaikan UI/UX PR #128, penyelarasan tipe TypeScript, dan baseline visual Ubuntu yang ditinjau. Nomor versi ini mengikuti pilihan pemilik aplikasi.
 
+## 2026-12-18 - Kanal notifikasi anggota
+
+- Preferensi inbox dan push diproses secara terpisah. Anggota tanpa preferensi tersimpan tetap menerima inbox dan tidak menerima push.
+- Pengiriman anggota menggunakan outbox, deduplikasi, dan pemeriksaan opt-out pada saat pengiriman. Persiapan kanal yang gagal dibatalkan sebelum retry.
+- Webhook tidak lagi mengirim salinan push langsung di luar alur outbox.
+
 ## 2026-12-18 - Dashboard per peran dan laporan koperasi
 
 - Dashboard menyesuaikan prioritas dan pintasan dengan peran serta izin. Beranda Kojayaku menampilkan transaksi terbaru dan mengikuti pilihan untuk menyamarkan nominal.

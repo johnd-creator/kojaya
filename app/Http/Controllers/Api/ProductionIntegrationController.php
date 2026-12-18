@@ -12,7 +12,6 @@ use App\Models\MobileDeviceToken;
 use App\Services\Cooperative\CooperativePaymentService;
 use App\Services\Integrations\MemberPaymentSettlementService;
 use App\Services\Integrations\PaymentGatewayService;
-use App\Services\Integrations\PushNotificationService;
 use App\Support\AuditContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
@@ -68,7 +67,6 @@ class ProductionIntegrationController extends Controller
         PaymentGatewayService $gateway,
         MemberPaymentSettlementService $memberPaymentSettlementService,
         CooperativePaymentService $paymentService,
-        PushNotificationService $pushNotificationService
     ): JsonResponse {
         $context = AuditContext::fromWebhook($request);
 
@@ -89,15 +87,6 @@ class ProductionIntegrationController extends Controller
                 true,
                 $context,
             );
-
-            if ($payment->member?->user) {
-                $pushNotificationService->send(
-                    $payment->member->user,
-                    'Pembayaran diterima',
-                    'Pembayaran koperasi Anda sudah diverifikasi.',
-                    ['payment_id' => $payment->id],
-                );
-            }
         }
 
         if (! $payment) {

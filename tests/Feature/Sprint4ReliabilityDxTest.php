@@ -26,6 +26,7 @@ class Sprint4ReliabilityDxTest extends TestCase
 
         $user = User::factory()->create();
 
+        $user->notificationPreference()->create(['push_enabled' => true]);
         MobileDeviceToken::query()->create([
             'user_id' => $user->id,
             'app' => 'member',

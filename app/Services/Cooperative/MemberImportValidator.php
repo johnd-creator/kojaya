@@ -497,12 +497,12 @@ class MemberImportValidator
             } else {
                 $upperMemberNo = strtoupper($trimmedMemberNo);
                 $genRequired = false;
-                if (! preg_match('/^KOP-\d{3,}$/', $upperMemberNo) || strlen($upperMemberNo) > 20) {
+                if (! preg_match('/^(?:KOP|KJY)-\d{3,}$/', $upperMemberNo) || strlen($upperMemberNo) > 20) {
                     $rowErrors[] = new ImportValidationError(
                         row: $rowNumber,
                         field: 'member_number',
                         code: self::CODE_INVALID_CONTROLLED_VALUE,
-                        message: "Format nomor anggota '{$upperMemberNo}' tidak valid. Harus diawali 'KOP-' diikuti minimal 3 digit angka (contoh: KOP-001).",
+                        message: "Format nomor anggota '{$upperMemberNo}' tidak valid. Gunakan awalan KOP- atau KJY- diikuti minimal 3 digit angka, misalnya KOP-001 atau KJY-001.",
                     );
                     $normalizedMemberNo = $upperMemberNo;
                 } else {
@@ -631,12 +631,12 @@ class MemberImportValidator
                     code: self::CODE_MISSING_REQUIRED_FIELD,
                     message: 'Kode perusahaan wajib diisi.',
                 );
-            } elseif (! in_array($normalizedCompany, ['IP', 'CDB', 'KOP'], true)) {
+            } elseif (! in_array($normalizedCompany, ['IP', 'CDB', 'KOP', 'IPS', 'GS'], true)) {
                 $rowErrors[] = new ImportValidationError(
                     row: $rowNumber,
                     field: 'company_code',
                     code: self::CODE_INVALID_CONTROLLED_VALUE,
-                    message: "Kode perusahaan '{$normalizedCompany}' tidak valid. Pilihan yang diizinkan hanya IP, CDB, atau KOP.",
+                    message: "Kode perusahaan '{$normalizedCompany}' tidak valid. Pilihan yang diizinkan adalah IP, CDB, KOP, IPS, atau GS.",
                 );
             }
 

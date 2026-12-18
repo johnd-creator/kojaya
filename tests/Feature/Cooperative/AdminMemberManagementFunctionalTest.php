@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class AdminMemberManagementFunctionalTest extends TestCase
@@ -389,6 +390,33 @@ class AdminMemberManagementFunctionalTest extends TestCase
     // ADM-002: Member Registration (Admin Direct)
     // =========================================================================
 
+    public static function registrationCompanyCodes(): array
+    {
+        return [['IP'], ['IPS'], ['GS']];
+    }
+
+    public function test_new_company_codes_can_be_edited_and_exported_with_their_labels(): void
+    {
+        $labels = ['IPS' => 'Indonesia Power Services', 'GS' => 'PLN Generation Services'];
+        $this->actingAs($this->admin)->get(route('cooperative.members.create'))
+            ->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('options.kategori', fn ($options) => collect($options)->pluck('label', 'value')->only(['IPS', 'GS'])->all() === $labels));
+
+        foreach ($labels as $code => $label) {
+            $member = CooperativeMember::factory()->create(['organization_id' => $this->organization->id]);
+            $this->actingAs($this->admin)->put(route('cooperative.members.update', $member), [
+                'nama_anggota' => 'Anggota Perusahaan Baru',
+                'jenis_anggota' => 'AB',
+                'jenis_kelamin' => 'L',
+                'kategori' => $code,
+                'autodebet' => 'MANUAL',
+            ])->assertSessionHasNoErrors()->assertRedirect();
+            $this->assertSame($code, $member->refresh()->kategori);
+            $export = new \App\Exports\AnggotaExport([], \App\Support\OrganizationVisibility::organization($this->organization->id));
+            $this->assertSame($label, $export->map($member)[9]);
+        }
+    }
+
     public function test_adm_002_unauthorized_user_cannot_register_member(): void
     {
         $payload = [
@@ -407,7 +435,8 @@ class AdminMemberManagementFunctionalTest extends TestCase
         $this->assertDatabaseMissing('cooperative_members', ['nama_anggota' => 'Calon Anggota']);
     }
 
-    public function test_adm_002_admin_can_register_member_with_valid_payload_and_generates_dues_invoice(): void
+    #[DataProvider('registrationCompanyCodes')]
+    public function test_adm_002_admin_can_register_member_with_valid_payload_and_generates_dues_invoice(string $companyCode): void
     {
         CooperativeContributionType::query()->create([
             'name' => 'Simpanan Pokok',
@@ -427,7 +456,7 @@ class AdminMemberManagementFunctionalTest extends TestCase
             'no_telp' => '081234567890',
             'jenis_anggota' => 'AB',
             'jenis_kelamin' => 'L',
-            'kategori' => 'IP',
+            'kategori' => $companyCode,
             'autodebet' => 'MANUAL',
         ];
 
@@ -443,7 +472,7 @@ class AdminMemberManagementFunctionalTest extends TestCase
             'status' => 'PENDING',
             'validation_status' => 'PENDING',
             'jenis_anggota' => 'AB',
-            'kategori' => 'IP',
+            'kategori' => $companyCode,
         ]);
 
         $createdMember = CooperativeMember::query()->where('email', 'bambang.sudarsono@example.com')->firstOrFail();

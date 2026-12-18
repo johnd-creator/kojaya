@@ -114,7 +114,7 @@ class UpdateCooperativeMemberRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:40'],
             'jenis_anggota' => ['required', 'in:AB,ALB'],
             'jenis_kelamin' => ['required', 'in:L,P'],
-            'kategori' => ['required', 'in:IP,CDB,KOP'],
+            'kategori' => ['required', 'in:IP,CDB,KOP,IPS,GS'],
             'autodebet' => ['required', 'in:BNI,BRI,MANUAL'],
             'opening_saving_balance' => ['nullable', 'numeric', 'min:0'],
             'joined_at' => $joinedAtRules,

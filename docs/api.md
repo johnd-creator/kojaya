@@ -3205,3 +3205,7 @@ The cooperative outbox deduplicates member events. Preparing inbox and push
 outbox records is transactional, and failed preparation is retried without
 leaving a partial delivery record. FCM delivery remains at-least-once across
 devices. Existing request and response fields do not change.
+
+## Member company codes and imported numbers
+
+Member company categories accept IP, CDB, KOP, IPS (Indonesia Power Services), and GS (PLN Generation Services). These values are used in company_code during import and kategori in member management. Imported member_number accepts KOP- or KJY- followed by at least three digits. Blank imported numbers continue to use the global KOP sequence. The prefix does not determine the company or change organization scoping.

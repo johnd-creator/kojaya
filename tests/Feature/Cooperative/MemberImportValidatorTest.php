@@ -15,6 +15,7 @@ use App\Services\Cooperative\MemberImportValidator;
 use App\Services\Security\PiiCryptoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class MemberImportValidatorTest extends TestCase
@@ -415,6 +416,77 @@ class MemberImportValidatorTest extends TestCase
         $this->assertNull($result->rows[0]->normalizedData['notes']);
     }
 
+    #[DataProvider('supportedMemberCompanies')]
+    public function test_supported_member_prefixes_and_company_codes_are_normalized(string $number, string $company): void
+    {
+        $result = $this->validator->validateRows([$this->validRow([
+            'member_number' => '  '.strtolower($number).'  ',
+            'company_code' => '  '.strtolower($company).'  ',
+        ])], MemberImportValidator::CANONICAL_HEADERS, [
+            'organization_id' => $this->organization->id,
+            'import_date' => '2026-06-01',
+        ]);
+
+        $this->assertTrue($result->valid);
+        $this->assertSame($number, $result->rows[0]->normalizedData['member_number']);
+        $this->assertSame($company, $result->rows[0]->normalizedData['company_code']);
+        $this->assertFalse($result->rows[0]->memberNumberGenerationRequired);
+    }
+
+    public static function supportedMemberCompanies(): array
+    {
+        return [
+            ['KOP-001', 'IP'],
+            ['KOP-002', 'CDB'],
+            ['KOP-003', 'KOP'],
+            ['KJY-001', 'IPS'],
+            ['KJY-002', 'GS'],
+            ['KOP-004', 'IPS'],
+            ['KJY-003', 'IP'],
+        ];
+    }
+
+    #[DataProvider('unsupportedMemberValues')]
+    public function test_new_member_formats_keep_rejecting_invalid_values(string $field, string $value): void
+    {
+        $result = $this->validator->validateRows([$this->validRow([$field => $value])], MemberImportValidator::CANONICAL_HEADERS, [
+            'organization_id' => $this->organization->id,
+            'import_date' => '2026-06-01',
+        ]);
+
+        $this->assertFalse($result->valid);
+        $this->assertNotEmpty(array_filter($result->rows[0]->errors, fn ($error) => $error->field === $field
+            && $error->code === MemberImportValidator::CODE_INVALID_CONTROLLED_VALUE));
+    }
+
+    public static function unsupportedMemberValues(): array
+    {
+        return [
+            ['member_number', 'KJY-01'],
+            ['member_number', 'KJY-ABC'],
+            ['member_number', 'KJY001'],
+            ['member_number', 'OTHER-001'],
+            ['member_number', 'KJY-001X'],
+            ['company_code', 'IPSS'],
+            ['company_code', 'GPS'],
+            ['company_code', 'Indonesia Power Services'],
+        ];
+    }
+
+    public function test_kjy_numbers_are_deduplicated_after_normalization(): void
+    {
+        $result = $this->validator->validateRows([
+            $this->validRow(['member_number' => 'KJY-001', 'company_code' => 'IPS']),
+            $this->validRow([
+                'member_number' => ' kjy-001 ', 'company_code' => 'GS',
+                'email' => 'second-member@example.test', 'identity_number' => '3171012301900002',
+            ]),
+        ], MemberImportValidator::CANONICAL_HEADERS, ['organization_id' => $this->organization->id]);
+
+        $this->assertFalse($result->valid);
+        $this->assertNotEmpty(array_filter($result->rows[1]->errors, fn ($error) => $error->code === MemberImportValidator::CODE_DUPLICATE_MEMBER_NUMBER_BATCH));
+    }
+
     public function test_member_number_blank_sets_generation_required(): void
     {
         $row = $this->validRow(['member_number' => '']);
@@ -710,9 +782,13 @@ class MemberImportValidatorTest extends TestCase
 
         $this->assertTrue($result->headerValid);
         $this->assertTrue($result->valid);
-        $this->assertSame(4, $result->totalRows);
-        $this->assertSame(4, $result->validRows);
+        $this->assertSame(6, $result->totalRows);
+        $this->assertSame(6, $result->validRows);
         $this->assertSame(0, $result->invalidRows);
+        $this->assertSame('KJY-001', $result->rows[4]->normalizedData['member_number']);
+        $this->assertSame('IPS', $result->rows[4]->normalizedData['company_code']);
+        $this->assertSame('KJY-002', $result->rows[5]->normalizedData['member_number']);
+        $this->assertSame('GS', $result->rows[5]->normalizedData['company_code']);
 
         // Row 1 (KOP-001): resolved employee IP-102938
         $this->assertSame(MemberImportValidator::EMPLOYEE_RESOLUTION_RESOLVED, $result->rows[0]->employeeResolutionStatus);

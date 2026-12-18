@@ -229,6 +229,8 @@ const jenisKelaminMap: Record<string, string> = {
 const kategoriMap: Record<string, string> = {
   IP: "Indonesia Power",
   CDB: "Cogindo DayaBersama",
+  IPS: "Indonesia Power Services",
+  GS: "PLN Generation Services",
   KOP: "Koperasi",
 };
 const autodebetMap: Record<string, string> = {

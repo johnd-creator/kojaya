@@ -714,6 +714,8 @@ class CooperativeMemberController extends Controller
                 ['value' => 'IP', 'label' => 'Indonesia Power'],
                 ['value' => 'CDB', 'label' => 'Cogindo DayaBersama'],
                 ['value' => 'KOP', 'label' => 'Koperasi'],
+                ['value' => 'IPS', 'label' => 'Indonesia Power Services'],
+                ['value' => 'GS', 'label' => 'PLN Generation Services'],
             ],
             'autodebet' => [
                 ['value' => 'BNI', 'label' => 'BNI'],

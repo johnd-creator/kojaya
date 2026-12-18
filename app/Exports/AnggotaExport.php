@@ -102,6 +102,8 @@ class AnggotaExport implements FromQuery, WithHeadings, WithMapping
                 'IP' => 'Indonesia Power',
                 'CDB' => 'Cogindo DayaBersama',
                 'KOP' => 'Koperasi',
+                'IPS' => 'Indonesia Power Services',
+                'GS' => 'PLN Generation Services',
                 default => null,
             },
             $member->autodebet,

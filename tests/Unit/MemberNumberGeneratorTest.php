@@ -11,6 +11,15 @@ class MemberNumberGeneratorTest extends TestCase
 {
     use DatabaseMigrations;
 
+    public function test_supplied_kjy_numbers_do_not_advance_or_collide_with_the_kop_sequence(): void
+    {
+        CooperativeMember::factory()->create(['no_anggota' => 'KJY-999', 'member_no' => 'KJY-999']);
+        $generator = new MemberNumberGenerator;
+
+        $this->assertSame('KOP-001', $generator->generate());
+        $this->assertSame(['KOP-001', 'KOP-002'], $generator->reserveBatch(2, ['KJY-001']));
+    }
+
     public function test_generate_returns_kop_prefix_with_3_digit_padding(): void
     {
         $generator = new MemberNumberGenerator;

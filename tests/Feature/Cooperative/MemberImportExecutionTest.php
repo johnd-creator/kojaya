@@ -474,6 +474,42 @@ class MemberImportExecutionTest extends TestCase
     // SCENARIOS 13-25: CANONICAL PERSISTENCE & FIELD MAPPING
     // -------------------------------------------------------------------------
 
+    public function test_import_preserves_kjy_numbers_and_new_company_codes_alongside_generated_kop_numbers(): void
+    {
+        $rows = [];
+        foreach ([['KJY-001', 'IPS'], ['KJY-002', 'GS'], ['', 'IP']] as $index => [$number, $company]) {
+            $rows[] = $this->validRow([
+                'member_number' => $number,
+                'company_code' => $company,
+                'email' => "new-company-{$index}@example.test",
+                'identity_number' => '317101230190000'.($index + 1),
+            ]);
+        }
+        $setup = $this->createUploadWithProof($rows);
+        $this->actingAs($this->authorizedUnitAdmin)
+            ->post(route('cooperative.members.import.execute'), [
+                'file' => $setup['file'],
+                'import_date' => '2026-06-01',
+                'preview_proof' => $setup['proof'],
+                'confirm_import' => true,
+            ])->assertRedirect(route('cooperative.members.import'))->assertSessionHas('success');
+
+        foreach ([['KJY-001', 'IPS'], ['KJY-002', 'GS'], ['KOP-001', 'IP']] as [$number, $company]) {
+            $this->assertDatabaseHas('cooperative_members', [
+                'member_no' => $number, 'no_anggota' => $number, 'kategori' => $company,
+                'organization_id' => $this->organization->id, 'status' => 'PENDING',
+            ]);
+        }
+        $this->assertSame(3, CooperativeMember::query()->count());
+
+        $this->actingAs($this->authorizedUnitAdmin)
+            ->post(route('cooperative.members.import.execute'), [
+                'file' => $setup['file'], 'import_date' => '2026-06-01',
+                'preview_proof' => $setup['proof'], 'confirm_import' => true,
+            ])->assertSessionHasErrors();
+        $this->assertSame(3, CooperativeMember::query()->count());
+    }
+
     public function test_13_valid_two_row_csv_imports_exactly_two_members(): void
     {
         $row1 = $this->validRow([

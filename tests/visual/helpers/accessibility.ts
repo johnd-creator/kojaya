@@ -1,7 +1,8 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { expect } from "@playwright/test";
+import type { Locator, Page, TestInfo } from "@playwright/test";
 import { waitForStableScreen } from "./stable-screen";
 
 type KnownFinding = {

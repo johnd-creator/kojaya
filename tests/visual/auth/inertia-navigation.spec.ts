@@ -1,4 +1,5 @@
-import { expect, test, type Page, type Request } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page, Request } from "@playwright/test";
 import { LoginPage } from "../pages/LoginPage";
 import { installStableEnvironment } from "../helpers/stable-screen";
 import path from "node:path";

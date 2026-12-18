@@ -1832,6 +1832,20 @@ no schema change. This is a coordinated sender/client rollout, not an assertion
 that unknown older clients understand the new payload. Actual device acceptance
 and environment provisioning remain release gates.
 
+### 2026-12-18 — Member channel preferences and transactional delivery
+
+Member events now use the cooperative outbox for durable deduplication and
+delivery. Database inbox and push are independently controlled by the member's
+notification preferences. With no saved preferences, the inbox remains enabled
+and push remains disabled. Member push targets only member-app registrations
+and rechecks opt-out at delivery time.
+
+The webhook delegates notification delivery to the established outbox instead
+of emitting an additional push or inbox copy. A failed channel preparation
+rolls back both prepared channels before retry. The existing queue and scheduler
+remain responsible for retry delivery. Non-member event routing is preserved.
+This extends the database-only activation described in ADR-023.
+
 ## ADR-DEPLOY-QA-001: Separate Fail-Closed QA Cutover
 
 **Status:** Accepted for implementation in RC-11-FIX-05B

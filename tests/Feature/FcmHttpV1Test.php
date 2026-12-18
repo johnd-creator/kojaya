@@ -309,10 +309,28 @@ class FcmHttpV1Test extends TestCase
         ];
     }
 
+    public function test_push_does_not_create_an_inbox_copy_and_honors_late_opt_out(): void
+    {
+        $this->fakeAuthentication();
+        Http::fake(['https://fcm.googleapis.com/*' => Http::response(['name' => 'projects/kojaya-test/messages/1'])]);
+        $user = $this->device()->user;
+        $service = app(PushNotificationService::class);
+        $user->notificationPreference()->update(['channels' => ['push']]);
+        $this->assertSame(1, $service->sendOrFail($user, 'Title', 'Body', ['event_type' => 'member.test']));
+        $this->assertSame(0, $user->notifications()->count());
+
+        $user->notificationPreference()->update(['channels' => []]);
+        $this->assertSame(0, $service->sendOrFail($user, 'Title', 'Body', ['event_type' => 'member.test']));
+        $this->assertCount(1, Http::recorded(fn ($request) => str_contains($request->url(), 'fcm.googleapis.com')));
+    }
+
     private function device(): MobileDeviceToken
     {
+        $user = User::factory()->create();
+        $user->notificationPreference()->create(['push_enabled' => true]);
+
         return MobileDeviceToken::query()->create([
-            'user_id' => User::factory()->create()->id,
+            'user_id' => $user->id,
             'app' => 'member',
             'device_id' => 'synthetic-device',
             'platform' => 'android',

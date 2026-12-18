@@ -1272,8 +1272,16 @@ class ContributionsDuesPaymentsFunctionalTest extends TestCase
         // Also test dispatcher user notification deduplication
         /** @var CooperativeNotificationDispatcher $dispatcher */
         $dispatcher = app(CooperativeNotificationDispatcher::class);
+        $outbox1->update(['available_at' => now()->addMinutes(5)]);
+        $dispatcher->paymentApproved($payment, $this->adminUser);
+        $this->assertSame('PENDING', $outbox1->refresh()->status);
+        $this->assertFalse($this->memberUserA->notifications()->whereKey($outbox1->id)->exists());
+
+        $outbox1->update(['available_at' => now()->subSecond()]);
         $dispatcher->paymentApproved($payment, $this->adminUser);
         $dispatcher->paymentApproved($payment->fresh(), $this->adminUser);
+        $this->assertSame('DELIVERED', $outbox1->refresh()->status);
+        $this->assertTrue($this->memberUserA->notifications()->whereKey($outbox1->id)->exists());
 
         $notifCount = $this->memberUserA->notifications()
             ->where('data->deduplication_key', "member.payment.approved:{$payment->id}")

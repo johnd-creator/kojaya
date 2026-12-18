@@ -3193,3 +3193,15 @@ Rollback must drain sessions first. The migration removes family-bound PATs befo
 dropping the relationship, so rollback never converts them into unbound credentials.
 Do not run rollback or migration on an existing live/QA database under this package.
 No credential/renewal/fingerprint content belongs in logs or audit payloads.
+
+## Member notification delivery preferences
+
+Member notification channels are independent. An empty channels list disables
+both inbox and push. Without saved preferences, inbox is enabled and push is
+disabled. Push delivery checks the latest preferences when the worker executes
+and member events target only member-app device registrations.
+
+The cooperative outbox deduplicates member events. Preparing inbox and push
+outbox records is transactional, and failed preparation is retried without
+leaving a partial delivery record. FCM delivery remains at-least-once across
+devices. Existing request and response fields do not change.

@@ -48,6 +48,14 @@
         }
     },
     "scripts": {
+        "check:quick": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php bin/ci/local-check quick"
+        ],
+        "check:full": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php bin/ci/local-check full"
+        ],
         "setup": [
             "composer install",
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",

@@ -301,6 +301,16 @@ XML);
         }
     }
 
+    public function test_single_shard_can_pass_with_real_coverage(): void
+    {
+        $this->writeCoverageFixtures(1, true);
+        $process = new Process([PHP_BINARY, $this->scriptPath(), '--total=1', '--artifacts-dir='.$this->tempDir, '--min-tests=1']);
+        $process->run();
+
+        $this->assertSame(0, $process->getExitCode(), $process->getOutput().$process->getErrorOutput());
+        $this->assertStringContainsString('ALL QUALITY GATES PASSED', $process->getOutput());
+    }
+
     public function test_real_uncovered_fixture_still_fails_the_unchanged_sixty_percent_gate(): void
     {
         $this->writeCoverageFixtures(1, false);
@@ -324,10 +334,11 @@ $driver = new class extends SebastianBergmann\CodeCoverage\Driver\Driver {
     public function stop(): SebastianBergmann\CodeCoverage\Data\RawCodeCoverageData { return SebastianBergmann\CodeCoverage\Data\RawCodeCoverageData::fromXdebugWithoutPathCoverage([]); }
 };
 $filter = new SebastianBergmann\CodeCoverage\Filter;
-$filter->includeFile(__DIR__.'/source.php');
+$source = realpath(__DIR__.'/source.php');
+$filter->includeFile($source);
 $coverage = new SebastianBergmann\CodeCoverage\CodeCoverage($driver, $filter);
 $data = new SebastianBergmann\CodeCoverage\Data\ProcessedCodeCoverageData;
-$raw = SebastianBergmann\CodeCoverage\Data\RawCodeCoverageData::fromXdebugWithoutPathCoverage([__DIR__.'/source.php' => [2 => HIT]]);
+$raw = SebastianBergmann\CodeCoverage\Data\RawCodeCoverageData::fromXdebugWithoutPathCoverage([$source => [2 => HIT]]);
 $data->initializeUnseenData($raw);
 $data->markCodeAsExecutedByTestCase('Fixture::test', $raw);
 $coverage->setData($data);

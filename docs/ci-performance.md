@@ -198,3 +198,135 @@ and both complete corrected feature test files. Full revalidation is required
 before any PASS claim or merge. The maximum is
 three code optimization iterations. QA candidate, deployment and data remain
 unchanged; Bundle B is NOT EXECUTED.
+
+## Menjalankan pemeriksaan lokal Kojaya
+
+`composer check:quick` menjalankan Pint dalam mode pemeriksaan dan paket dasar
+PHPUnit untuk kontrak CI dan OpenAPI. Untuk memilih tes, gunakan
+`composer check:quick -- tests/Feature/Cooperative/LoanFunctionalTest.php`
+atau `composer check:quick -- --filter test_member_loan_schedule`. Perubahan
+frontend, konfigurasi build, atau rute memicu build. Hasil quick hanya berlaku
+untuk cakupan yang dicetak di laporan.
+
+`composer check:full` menjalankan pemeriksaan lengkap. PHPUnit memakai empat
+proses secara default. Untuk menyesuaikan beban PC, gunakan
+`composer check:full -- --workers=2`. Siapkan PHP 8.4.1+ dalam seri 8.4,
+Composer 2, Node 22.12+ dalam seri 22 untuk menyamai CI, dependensi dari lockfile,
+Xdebug, dan PostgreSQL beserta `initdb`, `postgres`, `pg_ctl`, `pg_dump`, dan
+`pg_restore` yang sesuai di PATH. Jalankan full pada lingkungan Linux yang
+kompatibel dengan workflow browser, dengan Chromium Playwright serta font
+DejaVu dan Noto terpasang. Runner membuat cluster PostgreSQL loopback di port
+tersendiri, database migrasi SQLite baru, dan salinan privat untuk browser.
+Full memerlukan akses registry untuk audit dependensi dan instalasi browser
+checkout. Hentikan Vite dev server sebelum menjalankan build produksi.
+
+Setiap run menulis `summary.json` dan log tahap ke
+`storage/app/private/checks/<run>/`. Buka log tahap yang gagal dan cocokkan
+HEAD, hash diff, dan hash file baru pada ringkasan. PHP default harus memakai
+SQLite `:memory:`. Full memerlukan inventaris tes yang sama dengan JUnit,
+minimal 2.211 tes, dan coverage minimal 60%. Tahap wajib yang gagal atau
+terblokir membuat perintah keluar dengan kode nonnol.
+
+### Checkout kandidat pada Linux lokal
+
+Pada WSL2 dan Ubuntu 24.04, siapkan runtime Linux yang cocok dengan
+prasyarat di atas. Gunakan user Linux biasa agar PostgreSQL dapat menjalankan
+cluster tes. Dependensi platform Windows di vendor/node_modules harus dipasang
+ulang dari lockfile pada checkout Linux.
+
+Untuk menghindari konflik kepemilikan Git dan konversi CRLF di /mnt/f,
+ekspor dari PowerShell Windows di root proyek. Gunakan folder privat baru
+untuk setiap ekspor. Bundle membawa riwayat Git dan referensi pembanding UI.
+
+```powershell
+$dir = 'storage/app/private/local-export-' + (Get-Date -Format yyyyMMddHHmmss)
+New-Item -ItemType Directory -Path $dir -ErrorAction Stop
+git bundle create "$dir/source.bundle" HEAD refs/remotes/origin/main
+git diff --binary --no-ext-diff --no-textconv HEAD --output="$dir/source.patch"
+Get-FileHash "$dir/source.patch"
+git ls-files --others --exclude-standard | ForEach-Object { Get-FileHash $_ }
+node -e "require('fs').writeFileSync(process.argv[1],require('child_process').execFileSync('git',['ls-files','--others','--exclude-standard','-z']))" "$dir/new-files"
+git rev-parse HEAD
+```
+
+Di shell Ubuntu sebagai user biasa, sesuaikan nama folder ekspor dan gunakan
+tujuan baru. Hentikan bila ada error atau hash berbeda. Pastikan daftar file
+baru hanya berisi file proyek yang dimaksud dan tidak berubah selama transfer.
+
+```sh
+set -e
+cd /mnt/f/kojaya
+d=$PWD/storage/app/private/local-export-YYYYMMDDHHMMSS
+target=$HOME/candidate-$(date +%Y%m%d-%H%M%S)
+git -c core.autocrlf=false clone "$d/source.bundle" "$target"
+xargs -0 -r cp --parents -t "$target" < "$d/new-files"
+cd "$target"
+git config core.autocrlf false
+git fetch "$d/source.bundle" refs/remotes/origin/main:refs/remotes/origin/main
+git apply --binary --allow-empty "$d/source.patch"
+git rev-parse HEAD
+git diff --binary --no-ext-diff --no-textconv HEAD | sha256sum
+git ls-files --others --exclude-standard -z | xargs -0 -r sha256sum
+```
+
+Salinan memuat HEAD, perubahan
+tracked staged/unstaged termasuk binary, serta file untracked yang diizinkan
+Git. Hash diff dan setiap file baru harus sama dengan backend Windows.
+File ignored seperti .env, database development, vendor, dan node_modules
+tetap dikelola pada environment masing-masing.
+
+Di direktori kandidat Linux, gunakan tool PostgreSQL sesuai versi terpasang
+dan siapkan Chromium beserta library dan font sebagaimana workflow CI.
+
+```sh
+export PATH=/usr/lib/postgresql/16/bin:$PATH
+composer install --no-interaction --prefer-dist --no-progress
+npm ci --no-audit --no-fund
+npx playwright install chromium
+composer check:quick
+composer check:full -- --workers=2
+```
+
+Dua worker cukup untuk diagnosis terarah. Pada WSL dengan 16 CPU dan RAM
+31 GiB, uji penuh awal memakai delapan worker. Default launcher tetap empat
+worker. Log mencetak file yang
+dijalankan ParaTest dan heartbeat proses setiap 30 detik. Output hening saja
+belum membuktikan proses berhenti. Timeout Composer dinonaktifkan dan launcher
+tidak memasang idle timeout.
+
+Status tahap membedakan FAIL, INTERRUPTED, dan BLOCKED. FAIL mencatat perintah
+yang keluar nonnol atau laporan tes yang melanggar kontrak. INTERRUPTED
+mencatat exit code negatif atau signal proses. BLOCKED mencatat prasyarat
+wajib yang belum tersedia. Semua status selain PASS membuat gate penuh gagal.
+
+### Bukti percobaan Windows 12 Desember 2026
+
+Run penuh `20261211-230116-ee3d6f0d` belum membuktikan PHPUnit lengkap atau
+coverage. Empat worker dihentikan manual setelah 514 detik pada tahap PHPUnit.
+Exception mencatat exit -1 dan file aktif pertama
+`PosTransactionVoidOrganizationIsolationTest.php`. Pengamatan saat itu
+menunjukkan CPU worker terus meningkat dan berkas status masih kosong.
+Status lama FAIL disimpan sebagai bukti historis. Interpretasi tahap PHPUnit
+adalah terinterupsi manual, dengan hasil assertion lengkap belum tersedia.
+
+Reproduksi pertama pada file itu lulus satu tes / tiga assertion, 2,623 detik
+tanpa coverage dan 23,844 detik dengan Xdebug. Cakupannya diagnosis terarah.
+Backup/restore terblokir pemeriksaan izin POSIX pada Windows, sedangkan
+konkurensi memiliki kegagalan assertion pada pemeriksaan pipe dan worker shell.
+Pada Ubuntu 24.04, pengujian terpisah `20261212-045123-69b9c801` lulus
+30 tes konkurensi, 71 tes Document05 dan satu drill backup/restore.
+PostgreSQL sementara menggunakan TCP loopback tanpa socket sistem.
+Audit browser terpisah `20261212-045314-3f0ef66c` lulus 177 tes visual dan
+105 tes aksesibilitas desktop. Satu tes khusus mobile dilewati di desktop.
+Hasil terpisah ini belum membuktikan kelulusan seluruh gate.
+
+Dua worker pada reproduksi terarah dengan Xdebug kemudian lulus dua tes /
+tujuh assertion dalam 59,580 detik. Ini membuktikan dua proses dapat menyelesaikan
+tes yang dipilih pada Windows. Hasil tersebut belum menentukan akar lambatnya
+empat worker ketika menjalankan seluruh file dan belum memenuhi coverage gate.
+
+### Status dependensi dan batas bukti pengujian
+
+Catatan percobaan 12 Desember di atas bersifat historis. Pada audit 18 Desember, Composer dengan lockfile proyek melaporkan nol advisory dan nol paket abandoned. Audit npm untuk lockfile main dan kandidat lokal juga melaporkan nol kerentanan. Hasil audit berlaku pada waktu pemeriksaan dan perlu diulang ketika dependensi berubah.
+
+WSL sudah tersedia untuk pengujian Linux. Hasil terarah, hasil CI, dan laporan full lokal tetap merupakan bukti yang berbeda. Hanya summary.json dengan semua tahap wajib PASS yang membuktikan keberhasilan perintah full. Pemeriksaan full mencakup TypeScript setelah build, menggunakan vue-tsc yang sudah ada di lockfile.

@@ -688,16 +688,16 @@ POST /api/v1/member/loans/{loan}/restructure
 Authorization: Bearer {token}
 ```
 
-Loan applications reuse the cooperative loan calculator/service and return the generated installment schedule. Members can only access loans linked to their own member profile.
+Member API applications reuse the cooperative loan terms calculation. The response has a null `first_due_date` and an empty installment schedule until disbursement. Older clients may still send `first_due_date`, which this endpoint ignores. On disbursement, the first installment is due one calendar month after the recorded disbursement date. If the target month has no matching day, its last day is used. Previously recorded schedules and staff application endpoints retain their existing dates. Members can only access loans linked to their own member profile.
 
 Loan status flow: `APPLIED` (waiting for `Manajer Koperasi` review) → `MANAGER_APPROVED` (waiting for final `Pengurus Koperasi` approval) → `APPROVED` (ready for disbursement) → `ACTIVE` (disbursed). `REJECTED`, `PAID_OFF`, `DEFAULTED`, and `WRITTEN_OFF` remain terminal/operational states depending on the loan lifecycle.
 
 **Apply Loan Request:**
 ```json
 {
-  "loan_type_id": "uuid",
-  "amount": 10000000,
-  "tenure_months": 12,
+  "loan_type_id": 1,
+  "principal_amount": 10000000,
+  "term_months": 12,
   "purpose": "Modal usaha warung"
 }
 ```

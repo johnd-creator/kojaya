@@ -16,15 +16,13 @@ use App\Models\LoanType;
 use App\Models\Organization;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class LoanFunctionalTest extends TestCase
 {
-    use DatabaseMigrations;
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -44,7 +42,6 @@ class LoanFunctionalTest extends TestCase
         $payload = [
             'loan_type_id' => $loanType->id,
             'term_months' => 3,
-            'first_due_date' => now()->addMonth()->toDateString(),
         ];
 
         Sanctum::actingAs($memberUser, ['member:read', 'member:write']);
@@ -57,11 +54,13 @@ class LoanFunctionalTest extends TestCase
             ->assertJsonPath('data.loan_type_id', $loanType->id)
             ->assertJsonPath('data.principal_amount', 500000)
             ->assertJsonPath('data.interest_rate', (float) $loanType->interest_rate)
-            ->assertJsonPath('data.status', LoanStatus::Applied->value);
+            ->assertJsonPath('data.status', LoanStatus::Applied->value)
+            ->assertJsonPath('data.first_due_date', null)
+            ->assertJsonCount(0, 'data.installments');
 
         $loan = Loan::query()->where('cooperative_member_id', $member->id)->firstOrFail();
         $this->assertSame($organization->id, $loan->organization_id);
-        $this->assertCount(3, $loan->installments);
+        $this->assertCount(0, $loan->installments);
         $this->assertDatabaseHas('approval_logs', [
             'subject_type' => Loan::class,
             'subject_id' => (string) $loan->id,
@@ -330,6 +329,69 @@ class LoanFunctionalTest extends TestCase
         ])->assertRedirect();
         $this->assertSame(LoanStatus::Applied, $appliedLoan->fresh()->status);
         $this->assertSame(1, CooperativeLedgerEntry::query()->where('entry_type', 'LOAN_DISBURSEMENT')->count());
+    }
+
+    #[DataProvider('deferredLoanAmounts')]
+    public function test_member_loan_schedule_is_created_once_from_disbursement_date_and_original_terms(float $principal, string $disbursementDate, array $expectedDates): void
+    {
+        $this->travelTo(now()->setDate(2027, 1, 10)->setTime(10, 0));
+        $organization = Organization::factory()->create();
+        $member = $this->user('Anggota', $organization);
+        $this->member($organization, $member);
+        $manager = $this->user('Manajer Koperasi', $organization);
+        $pengurus = $this->user('Pengurus Koperasi', $organization);
+        $admin = $this->user('Admin Koperasi', $organization);
+        $type = $this->loanType(['interest_rate' => 2, 'admin_fee' => 10000]);
+
+        Sanctum::actingAs($member, ['member:read', 'member:write']);
+        $id = $this->postJson('/api/v1/member/loans', [
+            'loan_type_id' => $type->id,
+            'principal_amount' => $principal,
+            'term_months' => 3,
+            'first_due_date' => '2027-02-10',
+        ])->assertCreated()->assertJsonPath('data.first_due_date', null)->json('data.id');
+
+        $loan = Loan::query()->findOrFail($id);
+        $service = app(LoanServiceContract::class);
+        $service->managerReview($loan, $manager);
+        $service->approve($loan, $pengurus);
+        $this->getJson("/api/v1/member/loans/{$id}")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'APPROVED')
+            ->assertJsonPath('data.first_due_date', null)
+            ->assertJsonCount(0, 'data.installments');
+
+        $type->update(['interest_rate' => 5, 'admin_fee' => 20000]);
+        $this->travelTo(\Carbon\CarbonImmutable::parse($disbursementDate)->setTime(10, 0));
+        $disbursed = $service->disburse($loan, $admin, 'DISB-MEMBER-001');
+        $this->assertSame(LoanStatus::Active, $disbursed->status);
+        $this->assertSame($disbursementDate, $disbursed->disbursed_at->toDateString());
+        $this->assertSame($expectedDates[0], $disbursed->first_due_date->toDateString());
+        $schedule = $disbursed->installments()->orderBy('installment_no')->get();
+        $this->assertSame($expectedDates, $schedule->map(fn (LoanInstallment $item): string => $item->due_date->toDateString())->all());
+        $this->assertSame('18000.00', $schedule[0]->interest_amount);
+        $this->assertSame('10000.00', $schedule[0]->fee_amount);
+        $this->assertEquals(round($principal, 2), (float) $disbursed->principal_amount);
+        $this->assertEquals(round($principal, 2), $schedule->sum('principal_amount'));
+        $this->assertEquals((float) $disbursed->total_amount, $schedule->sum('amount_due'));
+
+        $this->travel(2)->days();
+        $repeated = $service->disburse($loan, $admin, 'DISB-MEMBER-002');
+        $this->assertSame($expectedDates[0], $repeated->first_due_date->toDateString());
+        $this->assertSame($schedule->modelKeys(), $repeated->installments()->orderBy('installment_no')->get()->modelKeys());
+        $this->assertSame(1, CooperativeLedgerEntry::query()->where('entry_type', 'LOAN_DISBURSEMENT')->count());
+    }
+
+    public static function deferredLoanAmounts(): array
+    {
+        return [
+            'whole currency' => [900000.0, '2027-01-31', ['2027-02-28', '2027-03-31', '2027-04-30']],
+            'uneven principal split' => [900000.01, '2027-01-31', ['2027-02-28', '2027-03-31', '2027-04-30']],
+            'rounded persisted currency' => [900000.015, '2027-01-31', ['2027-02-28', '2027-03-31', '2027-04-30']],
+            'leap year' => [900000.0, '2028-01-31', ['2028-02-29', '2028-03-31', '2028-04-30']],
+            'regular day' => [900000.0, '2027-04-15', ['2027-05-15', '2027-06-15', '2027-07-15']],
+            'year boundary' => [900000.0, '2027-12-31', ['2028-01-31', '2028-02-29', '2028-03-31']],
+        ];
     }
 
     public function test_loan008_partial_repayment_allocates_fifo_and_rejects_over_allocation_atomically(): void

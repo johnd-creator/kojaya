@@ -20,7 +20,6 @@ use App\Services\Cooperative\AnnualShuDistributionService;
 use App\Services\Cooperative\CooperativePaymentService;
 use App\Services\Cooperative\LoanService;
 use Database\Seeders\RolePermissionSeeder;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
@@ -28,8 +27,6 @@ use Tests\TestCase;
 
 class Sprint2BusinessHardeningTest extends TestCase
 {
-    use DatabaseMigrations;
-
     private Organization $organization;
 
     protected function setUp(): void

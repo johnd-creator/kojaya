@@ -89,6 +89,8 @@ for (const authState of authStates) {
                     }
                     await captureScreen(page, testInfo, definition);
                     if (definition.id === "pos-closings-index-default") {
+                        await expect(page.getByRole("button", { name: "Terapkan", exact: true }))
+                            .toBeInViewport({ ratio: 1 });
                         const organizationId = new URL(page.url()).searchParams.get("organization_id");
                         expect(organizationId).toBeTruthy();
                         const date = { desktop: "2099-01-01", tablet: "2099-01-02", mobile: "2099-01-03" }[testInfo.project.name];

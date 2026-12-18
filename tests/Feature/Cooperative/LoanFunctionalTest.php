@@ -469,7 +469,7 @@ class LoanFunctionalTest extends TestCase
             InstallmentStatus::Partial,
             InstallmentStatus::Overdue,
         ])->count());
-        $this->assertSame(300, $loan->installments()->sum('amount_paid'));
+        $this->assertSame(300.0, (float) $loan->installments()->sum('amount_paid'));
 
         $this->actingAs($admin)->post(route('cooperative.loans.pay', $loan), [
             'amount' => 1,

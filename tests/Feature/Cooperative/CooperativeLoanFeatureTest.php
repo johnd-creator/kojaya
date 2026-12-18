@@ -305,7 +305,7 @@ class CooperativeLoanFeatureTest extends TestCase
 
         return CooperativeMember::query()->create([
             'organization_id' => $organization->id,
-            'member_no' => 'KOP-2026-'.fake()->unique()->numerify('#####'),
+            'member_no' => 'KOP-'.fake()->unique()->numerify('#####'),
             'name' => fake()->name(),
             'status' => 'ACTIVE',
             'joined_at' => '2026-05-01',

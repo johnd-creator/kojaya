@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router, useForm } from "@inertiajs/vue3";
+import { Head, Link, useForm } from "@inertiajs/vue3";
 import { ArrowLeft, CheckCircle2, Clock, XCircle } from "lucide-vue-next";
 import { ref } from "vue";
 import PageContainer from "@/components/PageContainer.vue";
@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import AppLayout from "@/layouts/AppLayout.vue";
+import { close as closeShift } from "@/routes/cooperative/pos/shifts";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 
 defineProps<{
@@ -45,7 +46,7 @@ function startClose(id: number, expected: number): void {
 
 function submitClose(): void {
     if (!closingShiftId.value) return;
-    router.post(`/cooperative/pos/shifts/${closingShiftId.value}/close`, closeForm);
+    closeForm.post(closeShift.url(closingShiftId.value));
 }
 </script>
 
@@ -81,7 +82,7 @@ function submitClose(): void {
                                 Dibuka: {{ formatDate(openShift.opened_at) }} · Kas awal: {{ formatCurrency(openShift.opening_cash) }}
                             </p>
                         </div>
-                        <Button class="rounded-xl" @click="startClose(openShift.id, openShift.opening_cash)">
+                        <Button class="rounded-xl" @click="startClose(openShift.id, Number(openShift.opening_cash))">
                             <XCircle class="mr-2 h-4 w-4" />
                             Tutup Shift
                         </Button>

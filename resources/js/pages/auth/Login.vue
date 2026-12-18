@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-vue-next";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import AppVersion from "@/components/AppVersion.vue";
 import InputError from "@/components/InputError.vue";
 import TextLink from "@/components/TextLink.vue";
 import { Button } from "@/components/ui/button";
@@ -58,8 +59,8 @@ onBeforeUnmount(() => {
   }
 });
 const page = usePage();
-const googleSsoEnabled = computed<boolean>(
-  () => Boolean((page.props as { googleSsoEnabled?: boolean }).googleSsoEnabled),
+const googleSsoEnabled = computed<boolean>(() =>
+  Boolean((page.props as { googleSsoEnabled?: boolean }).googleSsoEnabled),
 );
 const flashErrors = computed<{ sso?: string }>(() => {
   const errors = (page.props as { errors?: Record<string, string> }).errors;
@@ -88,7 +89,7 @@ const modules = [
   <Head title="Masuk" />
 
   <main
-    class="relative flex h-svh flex-col overflow-hidden bg-[#f7fbf6] text-slate-950 [color-scheme:light]"
+    class="relative flex min-h-svh flex-col overflow-x-clip bg-[#f7fbf6] text-slate-950 [color-scheme:light]"
   >
     <div
       class="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(16,128,49,0.12),transparent_34%,rgba(16,128,49,0.11)_100%)]"
@@ -173,7 +174,7 @@ const modules = [
         class="flex min-h-0 items-center justify-center bg-[radial-gradient(circle_at_50%_30%,rgba(255,255,255,0.94),rgba(221,241,224,0.76)_58%,rgba(190,226,198,0.74))] px-5 py-5 sm:px-8 lg:px-6"
       >
         <div
-          class="w-full max-w-lg rounded-lg border border-white/80 bg-white/95 px-5 py-6 shadow-[0_24px_60px_rgba(15,23,42,0.14)] backdrop-blur sm:px-8 sm:py-8"
+          class="w-full max-w-lg rounded-lg border border-white/80 bg-white/95 px-5 py-6 shadow-[0_16px_48px_rgba(15,23,42,0.10)] backdrop-blur sm:px-8 sm:py-8"
         >
           <div class="flex items-center justify-center">
             <img
@@ -373,12 +374,12 @@ const modules = [
             <span class="hidden text-slate-500 sm:inline">&middot;</span>
             <span class="inline-flex items-center gap-2">
               <FileText class="size-4 text-[#0b8f2e]" />
-              Audit trail
+              Jejak audit
             </span>
             <span class="hidden text-slate-500 sm:inline">&middot;</span>
             <span class="inline-flex items-center gap-2">
               <Users class="size-4 text-[#0b8f2e]" />
-              Multi-role
+              Multi-peran
             </span>
           </div>
         </div>
@@ -400,7 +401,10 @@ const modules = [
         <span>&middot;</span>
         <span>Profesional</span>
       </div>
-      <p>&copy; 2026 Kojaya. All rights reserved.</p>
+      <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+        <AppVersion />
+        <p>&copy; 2026 Kojaya. All rights reserved.</p>
+      </div>
     </footer>
   </main>
 </template>

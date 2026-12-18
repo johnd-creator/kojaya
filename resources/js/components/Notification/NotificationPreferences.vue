@@ -7,7 +7,7 @@ import {
   Bell as BellIcon,
 } from "lucide-vue-next";
 import { computed, onMounted, ref } from "vue";
-import { getPreferences, updatePreferences } from "@/api/notifications.ts";
+import { fetchNotificationPreferences, updateNotificationPreferences } from "@/api/notifications.ts";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -34,8 +34,8 @@ const availableChannels = [
 const fetchPreferencesData = async () => {
   loading.value = true;
   try {
-    const response = await getPreferences();
-    preferences.value = response.data;
+    const response = await fetchNotificationPreferences();
+    preferences.value = response;
   } catch (error) {
     console.error("Failed to fetch preferences:", error);
     saveError.value = true;
@@ -53,7 +53,7 @@ const handleSave = async () => {
   saveError.value = false;
 
   try {
-    await updatePreferences(preferences.value);
+    await updateNotificationPreferences(preferences.value);
     saveSuccess.value = true;
     setTimeout(() => {
       saveSuccess.value = false;

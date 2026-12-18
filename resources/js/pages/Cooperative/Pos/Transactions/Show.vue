@@ -37,6 +37,10 @@ const transactionStatus = computed(() => props.transaction.status);
 const isVoided = computed(
   () => transactionStatus.value === "VOIDED" || transactionStatus.value === "VOID_PENDING",
 );
+function openReceipt(autoPrint: boolean): void {
+  const query = autoPrint ? { autoprint: 1 } : {};
+  window.open(showTransaction(props.transaction.id, { query }).url, "_blank", "noopener");
+}
 </script>
 
 <template>
@@ -67,20 +71,13 @@ const isVoided = computed(
         <div class="flex flex-wrap gap-2">
           <Button
             variant="outline"
-            @click="
-              window.open(showTransaction(transaction.id, { query: {} }).url, '_blank')
-            "
+            @click="openReceipt(false)"
           >
             <Printer class="mr-1.5 size-4" /> Cetak
           </Button>
           <Button
             variant="outline"
-            @click="
-              window.open(
-                showTransaction(transaction.id, { query: { autoprint: 1 } }).url,
-                '_blank',
-              )
-            "
+            @click="openReceipt(true)"
           >
             <FileDown class="mr-1.5 size-4" /> PDF/HTML
           </Button>

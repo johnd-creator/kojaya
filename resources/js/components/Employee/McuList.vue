@@ -25,17 +25,18 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { MedicalCheckup, McuResult } from "@/types";
+import type { MedicalCheckup } from "@/api/medicalCheckups";
+import type { McuResult } from "@/types";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 type Props = {
   employeeId: string;
@@ -48,8 +49,8 @@ const props = withDefaults(defineProps<Props>(), {
 
 const mcuRecords = ref<MedicalCheckup[]>([]);
 const loading = ref(false);
-const deletingId = ref<string | null>(null);
-const viewingId = ref<string | null>(null);
+const deletingId = ref<string | number | null>(null);
+const viewingId = ref<string | number | null>(null);
 
 const hasRecords = computed(() => mcuRecords.value.length > 0);
 
@@ -117,7 +118,7 @@ const fetchList = async () => {
   }
 };
 
-const handleDelete = async (id: string) => {
+const handleDelete = async (id: string | number) => {
   deletingId.value = id;
   try {
     await deleteMcu(props.employeeId, id);
@@ -149,7 +150,7 @@ const openCreate = () => {
   router.visit(`/employees/${props.employeeId}/mcu/create`);
 };
 
-const openEdit = (id: string) => {
+const openEdit = (id: string | number) => {
   router.visit(`/employees/${props.employeeId}/mcu/${id}/edit`);
 };
 
@@ -292,29 +293,35 @@ onMounted(() => {
                 <FileIcon class="mr-2 h-4 w-4" />
                 View Document
               </DropdownMenuItem>
-              <AlertDialog>
-                <AlertDialogTrigger :as-child="true">
+              <Dialog>
+                <DialogTrigger :as-child="true">
                   <DropdownMenuItem class="text-red-600 focus:text-red-600">
                     <Trash2 class="mr-2 h-4 w-4" />
                     Delete
                   </DropdownMenuItem>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Delete MCU Record?</AlertDialogTitle>
-                    <AlertDialogDescription>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Delete MCU Record?</DialogTitle>
+                    <DialogDescription>
                       Are you sure you want to delete this MCU record? This
                       action cannot be undone.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogAction>Cancel</AlertDialogAction>
-                    <AlertDialogAction @click="handleDelete(mcu.id)">
-                      Delete
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+                    </DialogDescription>
+                  </DialogHeader>
+                  <DialogFooter>
+                    <DialogClose as-child
+                      ><Button variant="outline">Batal</Button></DialogClose
+                    >
+                    <DialogClose as-child
+                      ><Button
+                        variant="destructive"
+                        @click="handleDelete(mcu.id)"
+                        >Hapus</Button
+                      ></DialogClose
+                    >
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

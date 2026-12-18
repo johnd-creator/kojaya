@@ -17,7 +17,7 @@ const columns = [
   { header: "Email", key: "email", slot: "email" },
   { header: "Phone", key: "phone" },
   { header: "Status", key: "status", slot: "status" },
-  { header: "", key: "actions", slot: "actions", align: "right" },
+  { header: "", key: "actions", slot: "actions", align: "right" as const },
 ];
 
 const filteredData = computed(() => {

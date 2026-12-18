@@ -634,7 +634,7 @@ watch(
           <Textarea
             id="post-notes"
             v-model="postNotes"
-            rows="3"
+            :rows="3"
             placeholder="Catatan tambahan untuk audit"
           />
           <DialogFooter>
@@ -664,7 +664,7 @@ watch(
           <Textarea
             id="void-reason"
             v-model="voidReason"
-            rows="3"
+            :rows="3"
             placeholder="Mis. Salah periode awal, koreksi nominal, dsb."
           />
           <p v-if="voidError" class="text-xs text-rose-600">

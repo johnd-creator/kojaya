@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { expect, type Page, type TestInfo } from "@playwright/test";
+import { expect } from "@playwright/test";
+import type { Page, TestInfo } from "@playwright/test";
 import { waitForStableScreen } from "./stable-screen";
 
 export type AuditScreenDefinition = {
@@ -96,7 +97,7 @@ export async function captureScreen(
         runtime_report: runtimePath,
         accessibility_report: accessibilityPath,
         trace: null,
-        error: null,
+        error: null as string | null,
     } satisfies Record<string, unknown>;
 
     await writeFragment(fragmentPath, fragment);

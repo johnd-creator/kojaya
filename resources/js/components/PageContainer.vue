@@ -31,7 +31,7 @@ const variantClasses = computed(() => {
   <section
     :class="
       cn(
-        'mx-auto flex w-full flex-1 flex-col gap-6 px-4 py-6 sm:px-6',
+        'mx-auto flex min-w-0 w-full flex-1 flex-col gap-4 px-4 py-4 sm:gap-6 sm:p-6',
         variantClasses,
         props.class,
       )

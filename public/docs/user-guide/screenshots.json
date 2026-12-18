@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "source_commit": "e88d77c626e04af42e8df0d77b669103aface7b5",
-  "generated_at": "2026-10-28T12:24:39.408Z",
+  "source_commit": "7dc2cd1cc8e5103385fc6091623bf71c05f437e3",
+  "generated_at": "2026-12-18T07:03:37.601Z",
   "entries": [
     {
       "id": "anggota-portal-overview-desktop",
@@ -11,7 +11,7 @@
       "module": "portal",
       "title": "Portal Anggota · Desktop",
       "caption": "Tampilan awal Portal Anggota untuk peran Anggota.",
-      "checksum": "sha256:6f115ab90ba34867a2c2825c76e3320b4f29c3865ff2848bc030ae300c602886"
+      "checksum": "sha256:e7556a43c684fd7c86209cc2646871cc61870e4378bdd15d8b9e1034dfba40d9"
     },
     {
       "id": "anggota-payment-flow-desktop",
@@ -21,7 +21,7 @@
       "module": "payments",
       "title": "Pembayaran Iuran · Desktop",
       "caption": "Daftar invoice anggota dan tombol Bayar.",
-      "checksum": "sha256:49170cf485798e4d51bd5dd2c314d1fcdbb7803fd34952386b4653d4b4987aea"
+      "checksum": "sha256:32ea2a669ad863bf042f931ff086bf79860b3cff27d1547db53835196b99d462"
     },
     {
       "id": "anggota-loan-flow-desktop",
@@ -31,7 +31,7 @@
       "module": "loans",
       "title": "Pinjaman Anggota · Desktop",
       "caption": "Tab Simulasi & Ajukan untuk pengajuan pinjaman.",
-      "checksum": "sha256:ae5b5182dae51a2f8883858c8dfb4ef6594219fb9fee4135c6d60313a1448aac"
+      "checksum": "sha256:9db162017fdb6ac662573b5ab916f38d8301b8b079d7e69bcce5605fc3c2ef33"
     },
     {
       "id": "anggota-loan-flow-mobile",
@@ -41,7 +41,7 @@
       "module": "loans",
       "title": "Pinjaman Anggota · Mobile",
       "caption": "Tampilan mobile untuk pengajuan pinjaman.",
-      "checksum": "sha256:affe8a3324edad086dcc046fe03c224273c8691fa9a4520b458e665f7d89911d"
+      "checksum": "sha256:81734ce0b7329bbfd9caecb496d31937bce7138fde856b40f287219498dc46db"
     },
     {
       "id": "admin-koperasi-operational-dashboard-desktop",
@@ -51,7 +51,7 @@
       "module": "dashboard",
       "title": "Dashboard Admin Koperasi · Desktop",
       "caption": "Widget operasional harian Admin Koperasi.",
-      "checksum": "sha256:9bc82c41364189214603a9d9901fe89b187f7c43254ef3132d914a82827559f7"
+      "checksum": "sha256:86ec37708aff74c92f257c356d6fe178de0cd2b348c4e309165b11162a071390"
     },
     {
       "id": "admin-koperasi-loan-types-desktop",
@@ -61,7 +61,7 @@
       "module": "loans",
       "title": "Jenis Pinjaman · Desktop",
       "caption": "Halaman kelola jenis pinjaman.",
-      "checksum": "sha256:3092a19f47443d780a6731b9e8cf449f16c04a8f5e7c899ea11bf3df11dcf3bf"
+      "checksum": "sha256:51a572b599d9ebed894be2fe6bfb54d8dacfeeaace3515763c27f3b1589e812a"
     },
     {
       "id": "admin-koperasi-pos-inventory-desktop",
@@ -71,7 +71,7 @@
       "module": "pos",
       "title": "POS & Inventori · Desktop",
       "caption": "Modul POS dan inventori Admin Koperasi.",
-      "checksum": "sha256:b7bb93b587db22edca5a661741b7010ee4393ea8e6a507172c9cbf2d9a58bed9"
+      "checksum": "sha256:424a5d38a13ca6e93613c0b2c6cca7e1ca35cf8cd9ea650a461ff5151e9edaab"
     },
     {
       "id": "admin-koperasi-payment-queue-desktop",
@@ -81,7 +81,7 @@
       "module": "payments",
       "title": "Antrean Pembayaran · Desktop",
       "caption": "Daftar bukti pembayaran PENDING.",
-      "checksum": "sha256:49170cf485798e4d51bd5dd2c314d1fcdbb7803fd34952386b4653d4b4987aea"
+      "checksum": "sha256:32ea2a669ad863bf042f931ff086bf79860b3cff27d1547db53835196b99d462"
     },
     {
       "id": "manajer-loan-review-desktop",
@@ -91,7 +91,7 @@
       "module": "loans",
       "title": "Tinjauan Pinjaman Manajer · Desktop",
       "caption": "Filter status APPLIED untuk tinjauan Manajer.",
-      "checksum": "sha256:cb00a4ce38bbe2e442d34cf0094dc9dc22154e02d1f1a064185d908420507e61"
+      "checksum": "sha256:14efc0642643e1dd07c4d0fb17754250a931fafef2a9d2e8949356a8b27d3528"
     },
     {
       "id": "manajer-financial-monitoring-desktop",
@@ -101,7 +101,7 @@
       "module": "reports",
       "title": "Pemantauan Keuangan · Desktop",
       "caption": "Ringkasan simpan pinjam untuk Manajer.",
-      "checksum": "sha256:9bc82c41364189214603a9d9901fe89b187f7c43254ef3132d914a82827559f7"
+      "checksum": "sha256:86ec37708aff74c92f257c356d6fe178de0cd2b348c4e309165b11162a071390"
     },
     {
       "id": "pengurus-loan-approval-desktop",
@@ -111,7 +111,7 @@
       "module": "loans",
       "title": "Persetujuan Akhir Pinjaman · Desktop",
       "caption": "Daftar pinjaman MANAGER_APPROVED untuk Pengurus.",
-      "checksum": "sha256:e1e7ab1675a44f9bded2769c36226973caae523bca0bb5274bc02dff60b15c37"
+      "checksum": "sha256:cdd0e8dad709490803a1bb4c4d06e4bbd44ca64eb8891ac7b5344f684a3fe396"
     },
     {
       "id": "pengurus-shu-and-governance-desktop",
@@ -121,7 +121,7 @@
       "module": "governance",
       "title": "SHU dan Tata Kelola · Desktop",
       "caption": "Modul SHU dan audit untuk Pengurus.",
-      "checksum": "sha256:9bc82c41364189214603a9d9901fe89b187f7c43254ef3132d914a82827559f7"
+      "checksum": "sha256:86ec37708aff74c92f257c356d6fe178de0cd2b348c4e309165b11162a071390"
     }
   ]
 }

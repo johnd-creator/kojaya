@@ -1,4 +1,5 @@
-import { expect, test, type Page, type Request } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page, Request } from "@playwright/test";
 import { LoginPage } from "../pages/LoginPage";
 import { installStableEnvironment } from "../helpers/stable-screen";
 import path from "node:path";
@@ -33,7 +34,7 @@ async function openUserMenu(page: Page): Promise<void> {
     await page.getByRole("button", { name: "Toggle Sidebar" }).click();
   }
   await page.locator('[data-test="sidebar-menu-button"]').click();
-  await expect(page.getByRole("menuitem", { name: "Log out", exact: true })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Keluar", exact: true })).toBeVisible();
 }
 
 test.describe("authentication Inertia navigation", () => {
@@ -85,7 +86,7 @@ test.describe("authentication Inertia navigation", () => {
     test(`user menu logout supports ${key} without a reload`, async ({ page }) => {
       await page.goto("/dashboard");
       await openUserMenu(page);
-      const logoutItem = page.getByRole("menuitem", { name: "Log out", exact: true });
+      const logoutItem = page.getByRole("menuitem", { name: "Keluar", exact: true });
       await logoutItem.focus();
       await expectUiLogout(page, () => logoutItem.press(key));
     });

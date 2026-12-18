@@ -7,7 +7,8 @@ import {
   ShieldCheck,
   UserRoundCheck,
 } from "lucide-vue-next";
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
+import ConfirmDialog from "@/components/ConfirmDialog.vue";
 import PageContainer from "@/components/PageContainer.vue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,22 +56,22 @@ const approvalSteps = computed(() => [
     ].includes(props.loan.status),
   },
   {
-    label: "Review Manajer",
+    label: "Peninjauan Manajer",
     description:
       props.loan.status === "APPLIED"
-        ? "Menunggu review awal."
+        ? "Menunggu peninjauan awal."
         : "Review awal telah selesai.",
     complete: ["MANAGER_APPROVED", "APPROVED", "ACTIVE", "PAID_OFF"].includes(
       props.loan.status,
     ),
   },
   {
-    label: "Approval Pengurus",
+    label: "Persetujuan Pengurus",
     description:
       props.loan.status === "MANAGER_APPROVED"
         ? "Menunggu keputusan final."
         : props.loan.status === "APPLIED"
-          ? "Tersedia setelah review Manajer."
+          ? "Tersedia setelah peninjauan Manajer."
           : "Keputusan final tercatat.",
     complete: ["APPROVED", "ACTIVE", "PAID_OFF"].includes(props.loan.status),
   },
@@ -78,23 +79,23 @@ const approvalSteps = computed(() => [
 
 const approvalGuidance = computed(() => {
   if (canReviewLoan.value) {
-    return "Anda bertugas melakukan review awal. Catatan Anda akan menjadi konteks untuk approval final Pengurus.";
+    return "Anda bertugas melakukan peninjauan awal. Catatan Anda akan menjadi konteks untuk persetujuan akhir Pengurus.";
   }
 
   if (canFinalApproveLoan.value) {
-    return "Review Manajer telah selesai. Periksa ringkasan dan riwayat sebelum mengambil keputusan final.";
+    return "Peninjauan Manajer telah selesai. Periksa ringkasan dan riwayat sebelum mengambil keputusan final.";
   }
 
   if (props.loan.status === "APPLIED") {
-    return "Pengajuan sedang menunggu review Manajer Koperasi.";
+    return "Pengajuan sedang menunggu peninjauan Manajer Koperasi.";
   }
 
   if (props.loan.status === "MANAGER_APPROVED") {
-    return "Pengajuan sudah direview Manajer dan menunggu approval final Pengurus.";
+    return "Pengajuan sudah ditinjau Manajer dan menunggu persetujuan akhir Pengurus.";
   }
 
   if (props.loan.status === "APPROVED") {
-    return "Approval final sudah dicatat. Pinjaman siap diproses untuk pencairan.";
+    return "Persetujuan akhir sudah dicatat. Pinjaman siap diproses untuk pencairan.";
   }
 
   return "Pantau detail pinjaman, jadwal angsuran, dan riwayat keputusan pada halaman ini.";
@@ -112,11 +113,48 @@ const paymentForm = useForm({
   notes: "",
 });
 
-const submitReview = () => reviewForm.post(review(props.loan.id).url);
-const submitApprove = () => approveForm.post(approve(props.loan.id).url);
-const submitReject = () => rejectForm.post(reject(props.loan.id).url);
-const submitDisburse = () => disburseForm.post(disburse(props.loan.id).url);
-const submitPayment = () => paymentForm.post(pay(props.loan.id).url);
+const loanLabels: Record<string, string> = {
+  APPLIED: "Menunggu peninjauan Manajer",
+  MANAGER_APPROVED: "Menunggu persetujuan Pengurus",
+  APPROVED: "Disetujui",
+  DISBURSED: "Dicairkan",
+  ACTIVE: "Aktif",
+  REJECTED: "Ditolak",
+  PAID: "Lunas",
+  PAID_OFF: "Lunas",
+  CLOSED: "Selesai",
+  CANCELLED: "Dibatalkan",
+};
+const loanStatusLabel = computed(() => loanLabels[props.loan.status]);
+const actions = {
+  review: { label: "Catat peninjauan", form: reviewForm, url: review },
+  approve: { label: "Setujui pinjaman", form: approveForm, url: approve },
+  reject: { label: "Tolak pinjaman", form: rejectForm, url: reject },
+  disburse: { label: "Cairkan pinjaman", form: disburseForm, url: disburse },
+  pay: { label: "Catat pembayaran", form: paymentForm, url: pay },
+};
+const pending = ref<keyof typeof actions | null>(null);
+const currentAction = computed(() =>
+  pending.value ? actions[pending.value] : null,
+);
+watch(
+  () => [props.loan.id, props.loan.status],
+  () => {
+    pending.value = null;
+  },
+);
+const submitDecision = () => {
+  const action = currentAction.value;
+  if (!action || action.form.processing) return;
+  action.form.post(action.url(props.loan.id).url, {
+    onFinish: () => {
+      pending.value = null;
+    },
+  });
+};
+const decisionErrors = computed(() =>
+  Object.values(actions).flatMap((action) => Object.values(action.form.errors)),
+);
 </script>
 
 <template>
@@ -141,7 +179,7 @@ const submitPayment = () => paymentForm.post(pay(props.loan.id).url);
             {{ loan.member?.member_no }} • {{ loan.loan_type?.name }}
           </p>
         </div>
-        <StatusBadge :status="loan.status" />
+        <StatusBadge :status="loan.status" :label="loanStatusLabel" />
       </div>
 
       <section
@@ -169,7 +207,7 @@ const submitPayment = () => paymentForm.post(pay(props.loan.id).url);
               {{ approvalGuidance }}
             </p>
           </div>
-          <StatusBadge :status="loan.status" />
+          <StatusBadge :status="loan.status" :label="loanStatusLabel" />
         </div>
         <ol class="mt-5 grid gap-3 sm:grid-cols-3">
           <li
@@ -349,12 +387,12 @@ const submitPayment = () => paymentForm.post(pay(props.loan.id).url);
                 class="size-5 text-emerald-700 dark:text-emerald-300"
                 aria-hidden="true"
               />
-              <h2 class="text-lg font-semibold">Tindakan approval</h2>
+              <h2 class="text-lg font-semibold">Keputusan pinjaman</h2>
             </div>
             <form
               v-if="canReviewLoan"
               class="mt-4 space-y-3"
-              @submit.prevent="submitReview"
+              @submit.prevent="pending = 'review'"
             >
               <div
                 class="rounded-xl bg-sky-50 p-3 text-xs leading-relaxed text-sky-900 dark:bg-sky-950/30 dark:text-sky-200"
@@ -363,7 +401,9 @@ const submitPayment = () => paymentForm.post(pay(props.loan.id).url);
                 kemudian mengambil keputusan final secara terpisah.
               </div>
               <div class="grid gap-2">
-                <Label for="manager-review-notes">Catatan review Manajer</Label>
+                <Label for="manager-review-notes"
+                  >Catatan peninjauan Manajer</Label
+                >
                 <Input
                   id="manager-review-notes"
                   v-model="reviewForm.notes"
@@ -374,20 +414,20 @@ const submitPayment = () => paymentForm.post(pay(props.loan.id).url);
                 type="submit"
                 :disabled="reviewForm.processing"
                 class="w-full"
-                ><UserRoundCheck class="mr-2 size-4" /> Catat review
+                ><UserRoundCheck class="mr-2 size-4" /> Catat peninjauan
                 Manajer</Button
               >
             </form>
             <form
               v-if="canFinalApproveLoan"
               class="mt-4 space-y-3"
-              @submit.prevent="submitApprove"
+              @submit.prevent="pending = 'approve'"
             >
               <div
                 class="rounded-xl bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"
               >
                 Final approval hanya dapat dilakukan Pengurus Koperasi setelah
-                review Manajer tercatat.
+                peninjauan Manajer tercatat.
               </div>
               <div class="grid gap-2">
                 <Label for="pengurus-approval-notes"
@@ -410,7 +450,7 @@ const submitPayment = () => paymentForm.post(pay(props.loan.id).url);
             <form
               v-if="canRejectLoan"
               class="mt-4 space-y-3"
-              @submit.prevent="submitReject"
+              @submit.prevent="pending = 'reject'"
             >
               <div class="grid gap-2">
                 <Label for="loan-rejection-reason">Alasan penolakan</Label>
@@ -437,7 +477,7 @@ const submitPayment = () => paymentForm.post(pay(props.loan.id).url);
             class="rounded-xl border border-zinc-200/80 bg-white/95 shadow-sm shadow-zinc-950/5 dark:border-zinc-800/80 p-6 dark:bg-zinc-900"
           >
             <h2 class="text-lg font-semibold">Pencairan</h2>
-            <form class="mt-4 space-y-3" @submit.prevent="submitDisburse">
+            <form class="mt-4 space-y-3" @submit.prevent="pending = 'disburse'">
               <Input
                 v-model="disburseForm.reference_no"
                 placeholder="Referensi pencairan"
@@ -457,7 +497,7 @@ const submitPayment = () => paymentForm.post(pay(props.loan.id).url);
             class="rounded-xl border border-zinc-200/80 bg-white/95 shadow-sm shadow-zinc-950/5 dark:border-zinc-800/80 p-6 dark:bg-zinc-900"
           >
             <h2 class="text-lg font-semibold">Catat Angsuran</h2>
-            <form class="mt-4 space-y-3" @submit.prevent="submitPayment">
+            <form class="mt-4 space-y-3" @submit.prevent="pending = 'pay'">
               <Input
                 v-model="paymentForm.amount"
                 type="number"
@@ -526,6 +566,28 @@ const submitPayment = () => paymentForm.post(pay(props.loan.id).url);
           </div>
         </div>
       </div>
+      <ul
+        v-if="decisionErrors.length"
+        role="alert"
+        class="text-sm text-red-700 dark:text-red-300"
+      >
+        <li v-for="error in decisionErrors" :key="error">{{ error }}</li>
+      </ul>
+      <ConfirmDialog
+        v-if="currentAction"
+        :open="true"
+        @update:open="
+          (open) => {
+            if (!open && !currentAction?.form.processing) pending = null;
+          }
+        "
+        :title="currentAction.label + '?'"
+        :message="`${loan.member?.name} (${loan.member?.member_no ?? loan.id}) · ${pending === 'pay' ? 'Pembayaran' : 'Pokok pinjaman'} ${formatCurrency(pending === 'pay' ? paymentForm.amount : loan.principal_amount)}.`"
+        :variant="pending === 'reject' ? 'danger' : 'default'"
+        :processing="currentAction.form.processing"
+        :confirm-label="currentAction.label"
+        @confirm="submitDecision"
+      />
     </PageContainer>
   </AppLayout>
 </template>

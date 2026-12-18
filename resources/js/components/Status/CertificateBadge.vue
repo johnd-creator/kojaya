@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { CertificateStatus } from "@/types";
+import type { EmployeeCertificate } from "@/api/certificates";
 
 type Props = {
-  status: CertificateStatus;
+  status: EmployeeCertificate["status"];
   size?: "sm" | "md" | "lg";
 };
 

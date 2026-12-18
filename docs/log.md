@@ -6,6 +6,21 @@
 **Current Status:** Internal Alpha / Active Development
 **Last Updated:** October 28, 2026
 
+## 2026-12-18 - Dashboard per peran dan laporan koperasi
+
+- Dashboard menyesuaikan prioritas dan pintasan dengan peran serta izin. Beranda Kojayaku menampilkan transaksi terbaru dan mengikuti pilihan untuk menyamarkan nominal.
+- Laporan membandingkan omzet POS dan mutasi simpanan selama 7, 14, atau 30 hari dengan periode sebelumnya. Rincian harian dan kelompok umur tunggakan tersedia dalam CSV. Umur tunggakan memakai sisa tagihan lewat jatuh tempo. Nilai awal tagihan belum lunas tetap mencakup seluruh tagihan terbuka sebelum pembayaran sebagian.
+- Formulir pinjaman memakai kalkulator server untuk simulasi tanpa menyimpan pengajuan. Kasir dapat membuka layar penuh dan mengakses keranjang saat panel belanja berada di luar layar.
+- Skrip pemeriksaan antarmuka mencakup simulasi, konfirmasi pembayaran, keranjang, penyamaran nominal, grafik, dan unduhan laporan pada lebar 320, 390, dan 1440 piksel.
+
+## 2026-12-18 - Navigasi dan transaksi web
+
+- Pencarian menu melalui Ctrl+K atau Cmd+K memakai menu yang tersedia untuk pengguna. Favorit disimpan per pengguna di browser, sedangkan riwayat menu berlaku selama sesi tab.
+- Tabel dengan lima kolom atau lebih menyediakan pengaturan kolom dan kepadatan baris. Filter anggota dan pembayaran dapat dilipat pada layar kecil. Anggota dapat menyamarkan nominal di beranda Kojayaku.
+- Persetujuan pembayaran menampilkan rincian transaksi atau total pilihan. Formulir pinjaman menampilkan tinjauan sebelum pengiriman dan konfirmasi keputusan sesuai tahap. Aturan persetujuan backend tetap berlaku.
+- Kasir dapat memakai F2 untuk mencari produk, F4 untuk memilih anggota, dan F8 untuk menuju input tunai atau metode pembayaran. Laporan koperasi menyediakan CSV ringkasan dan akses ke laporan POS bagi pengguna berizin.
+- Setelah membangun frontend, jalankan `node tests/visual/scripts/check-workspace-ux.mjs` untuk memeriksa bundle dengan data sintetis. Gunakan `UX_BROWSER=chrome` jika memakai Chrome lokal.
+
 ## 2026-11-24 - Authorized ERP attachment downloads
 
 - Petty cash, reimbursement, leave and overtime downloads resolve from authenticated, organization-scoped records. New uploads use a private disk; authorized downloads can still read existing files. Project View reuses the existing authorized document route. Keep raw /storage blocked on the origin.

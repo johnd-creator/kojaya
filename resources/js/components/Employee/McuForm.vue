@@ -263,7 +263,7 @@ const clearFile = () => {
             id="notes"
             v-model="form.notes"
             placeholder="Doctor's notes, recommendations, restrictions..."
-            rows="4"
+            :rows="4"
             :disabled="submitting"
           />
         </div>

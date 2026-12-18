@@ -1,7 +1,8 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { expect } from "@playwright/test";
+import type { Locator, Page, TestInfo } from "@playwright/test";
 import { waitForStableScreen } from "./stable-screen";
 
 type KnownFinding = {
@@ -107,7 +108,7 @@ export async function auditAccessibility(
             && known.selector === selector);
 
         if (finding) {
-            const selectorCount = await page.locator(selector).count();
+            const selectorCount = await page.locator(finding.selector).count();
             expect(selectorCount, `Known accessibility selector must match exactly one node: ${finding.tracking_id}`)
                 .toBe(1);
             knownKeys.add(`${finding.tracking_id}:${finding.selector}`);

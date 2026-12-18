@@ -12,7 +12,7 @@ export const fetchProjectTeamAvailability = async (
   params: ProjectTeamAvailabilityParams,
 ) => {
   const { data } = await axios.get(
-    availability.url(projectId, { query: params }),
+    availability.url(projectId, { query: { ...params } }),
   );
 
   return data;

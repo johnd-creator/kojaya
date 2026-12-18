@@ -8,7 +8,7 @@ import {
   Store,
   Trash2,
 } from "lucide-vue-next";
-import { computed, ref } from "vue";
+import { computed, ref, onMounted, onUnmounted } from "vue";
 import WorkspaceHeader from "@/components/dashboard/WorkspaceHeader.vue";
 import InfoTooltip from "@/components/InfoTooltip.vue";
 import InputError from "@/components/InputError.vue";
@@ -40,6 +40,74 @@ const props = defineProps<{
   members: any[];
 }>();
 
+const cartVisible = ref(false);
+let cartObserver: IntersectionObserver | undefined;
+const fullscreenAvailable = ref(false);
+const fullscreen = ref(false);
+const fullscreenError = ref(false);
+function syncFullscreen() {
+  fullscreen.value = Boolean(document.fullscreenElement);
+}
+async function toggleFullscreen() {
+  fullscreenError.value = false;
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    fullscreenError.value = true;
+  }
+}
+function focusRegister(id: string) {
+  document.getElementById(id)?.focus();
+}
+function handleShortcut(event: KeyboardEvent) {
+  if (
+    event.ctrlKey ||
+    event.altKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.defaultPrevented ||
+    document.querySelector('[role="dialog"]')
+  )
+    return;
+  const target = (
+    {
+      F2: "pos-search",
+      F4: "pos-member",
+      F8: paymentMethod.value === "CASH" ? "pos-cash" : "pos-method",
+    } as Record<string, string>
+  )[event.key];
+  if (!target) return;
+  event.preventDefault();
+  focusRegister(target);
+}
+onMounted(() => {
+  const panel = document.getElementById("pos-cart");
+  if (panel) {
+    cartObserver = new IntersectionObserver(
+      ([entry]) => {
+        cartVisible.value = entry.isIntersecting;
+      },
+      { rootMargin: "0px 0px -80px 0px" },
+    );
+    cartObserver.observe(panel);
+  }
+  fullscreenAvailable.value = document.fullscreenEnabled;
+  document.addEventListener("fullscreenchange", syncFullscreen);
+  syncFullscreen();
+  window.addEventListener("keydown", handleShortcut);
+  if (window.matchMedia("(pointer:fine)").matches) focusRegister("pos-search");
+});
+onUnmounted(() => {
+  cartObserver?.disconnect();
+  window.removeEventListener("keydown", handleShortcut);
+  document.removeEventListener("fullscreenchange", syncFullscreen);
+  if (document.fullscreenElement === document.documentElement) {
+    void document.exitFullscreen().catch(() => {
+      // The browser may already be leaving fullscreen during navigation.
+    });
+  }
+});
 const search = ref("");
 const selectedCategory = ref("");
 const cart = ref<CartItem[]>([]);
@@ -232,6 +300,9 @@ const submit = () => {
       purchaseNote.value = "";
       storeDelegateCode.value = "";
       stockError.value = null;
+      search.value = "";
+      if (window.matchMedia("(pointer:fine)").matches)
+        focusRegister("pos-search");
     },
   });
 };
@@ -245,11 +316,21 @@ const submit = () => {
       { title: 'POS Toko', href: index().url },
     ]"
   >
-    <PageContainer class="max-w-none gap-4">
+    <PageContainer class="max-w-none gap-4 pb-24 lg:pb-6">
       <WorkspaceHeader
         title="POS Toko Koperasi"
         description="Pilih produk atau scan barcode, periksa keranjang, lalu selesaikan pembayaran."
       >
+        <Button
+          v-if="fullscreenAvailable"
+          class="hidden lg:inline-flex"
+          variant="outline"
+          size="sm"
+          type="button"
+          :aria-pressed="fullscreen"
+          @click="toggleFullscreen"
+          >{{ fullscreen ? "Keluar layar penuh" : "Layar penuh" }}</Button
+        >
         <Button as-child variant="outline" size="sm"
           ><Link :href="transactionIndex().url">Riwayat Transaksi</Link></Button
         >
@@ -259,15 +340,30 @@ const submit = () => {
           ></Button
         >
       </WorkspaceHeader>
+      <p v-if="fullscreenError" role="alert" class="text-sm">
+        Browser tidak mengizinkan mode layar penuh.
+      </p>
+      <p class="hidden text-xs text-muted-foreground lg:block">
+        F2 Cari produk · F4 Pilih anggota · F8 Pembayaran
+      </p>
       <div class="flex flex-wrap items-center gap-2 rounded-xl border p-3">
+        <a
+          v-if="cart.length && !cartVisible"
+          href="#pos-cart"
+          class="fixed inset-x-4 bottom-4 z-20 flex min-h-12 items-center justify-between gap-2 rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white shadow-lg lg:hidden"
+          ><span>Keranjang ({{ cart.length }})</span
+          ><span class="tabular-nums">{{ formatCurrency(total) }}</span></a
+        >
         <div class="relative min-w-0 basis-full sm:basis-auto sm:flex-1">
           <Search
             class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400"
           />
           <Input
+            id="pos-search"
+            aria-keyshortcuts="F2"
             v-model="search"
             class="pl-9"
-            placeholder="Scan barcode atau cari produk"
+            placeholder="Pindai barcode atau cari produk (F2)"
             aria-label="Cari produk POS"
           />
         </div>
@@ -323,7 +419,10 @@ const submit = () => {
                   class="flex h-full w-full items-center justify-center text-zinc-300 dark:text-zinc-700"
                   aria-hidden="true"
                 >
-                  <ImageOff class="size-10" />
+                  <span
+                    class="inline-flex size-12 items-center justify-center rounded-xl bg-emerald-100 text-xl font-bold text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100"
+                    >{{ product.name.slice(0, 2).toUpperCase() }}</span
+                  >
                 </div>
                 <span
                   v-if="product.stock <= 0"
@@ -458,6 +557,8 @@ const submit = () => {
           >
             <select
               aria-label="Metode pembayaran"
+              id="pos-method"
+              title="Pembayaran (F8)"
               v-model="paymentMethod"
               class="flex h-10 w-full rounded-md border border-zinc-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-300 dark:border-zinc-800 dark:bg-zinc-950"
             >
@@ -469,6 +570,9 @@ const submit = () => {
             </select>
             <select
               aria-label="Anggota pembeli"
+              id="pos-member"
+              aria-keyshortcuts="F4"
+              title="Pilih anggota (F4)"
               v-model="memberId"
               class="flex h-10 w-full rounded-md border border-zinc-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-300 dark:border-zinc-800 dark:bg-zinc-950"
             >
@@ -593,7 +697,7 @@ const submit = () => {
                 type="number"
                 min="0"
                 :max="subtotal"
-                step="500"
+                step="1"
                 placeholder="0"
               />
               <p
@@ -611,10 +715,12 @@ const submit = () => {
               </label>
               <Input
                 aria-label="Tunai diterima (Rp)"
+                id="pos-cash"
+                aria-keyshortcuts="F8"
                 v-model.number="cashReceived"
                 type="number"
                 min="0"
-                step="500"
+                step="1"
                 placeholder="0"
               />
               <div class="flex flex-wrap gap-1.5">
@@ -628,19 +734,27 @@ const submit = () => {
                   type="button"
                   variant="outline"
                   size="sm"
-                  class="h-7 px-2 text-[11px]"
+                  class="min-h-11 px-3 text-xs"
                   @click="quickCash(preset)"
                 >
-                  {{ formatCurrency(preset) }}
+                  {{ preset === total ? "Uang pas" : formatCurrency(preset) }}
                 </Button>
               </div>
               <div
                 v-if="Number(cashReceived) > 0"
-                class="flex justify-between rounded-md bg-zinc-100 px-3 py-1.5 text-xs dark:bg-zinc-800"
+                class="flex flex-wrap justify-between rounded-md bg-zinc-100 px-3 py-3 text-base tabular-nums dark:bg-zinc-800"
               >
-                <span class="text-zinc-500">Kembalian</span>
+                <span>{{
+                  Number(cashReceived) < total ? "Kekurangan" : "Kembalian"
+                }}</span>
                 <span class="font-semibold text-zinc-900 dark:text-zinc-100">
-                  {{ formatCurrency(cashChange) }}
+                  {{
+                    formatCurrency(
+                      Number(cashReceived) < total
+                        ? total - Number(cashReceived)
+                        : cashChange,
+                    )
+                  }}
                 </span>
               </div>
             </div>
@@ -658,7 +772,9 @@ const submit = () => {
                 <span>Diskon</span>
                 <span>-{{ formatCurrency(discountSafe) }}</span>
               </div>
-              <div class="flex justify-between text-lg font-bold">
+              <div
+                class="flex flex-wrap justify-between text-xl tabular-nums font-bold"
+              >
                 <span>Total</span>
                 <span class="text-emerald-700 dark:text-emerald-300">{{
                   formatCurrency(total)
@@ -679,7 +795,7 @@ const submit = () => {
               role="alert"
             />
             <Button
-              class="w-full shadow-sm"
+              class="min-h-12 w-full shadow-sm"
               :disabled="!canSubmit"
               @click="submit"
             >

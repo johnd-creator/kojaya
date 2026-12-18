@@ -498,6 +498,9 @@ test("cooperative workspaces retain readable tables, dialogs and filters across 
               dialog.getByLabel("Nominal", { exact: true }),
             ).toHaveValue("250000");
             await page.keyboard.press("Escape");
+            if (width < 640) {
+              await page.getByRole("button", { name: /Cari dan filter/ }).click();
+            }
             await page
               .getByLabel("Cari pembayaran", { exact: true })
               .fill("Contoh");
@@ -702,7 +705,7 @@ test("cooperative workspaces retain readable tables, dialogs and filters across 
             if (fixture.key === "payments")
               await expect(
                 page.getByRole("button", {
-                  name: "Approve pembayaran",
+                  name: "Setujui pembayaran",
                   exact: true,
                 }),
               ).toHaveCount(0);

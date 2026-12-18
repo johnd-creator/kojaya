@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   formatCurrency,
+  formatCurrencyTotal,
   formatDate,
   formatDateRange,
   formatDateTime,
@@ -10,6 +11,13 @@ import {
   formatPercentage,
   toNumber,
 } from "../../resources/js/lib/formatters.ts";
+
+test("selected payments keep exact currency totals", () => {
+  assert.equal(formatCurrencyTotal([]), formatCurrency(0));
+  assert.equal(formatCurrencyTotal(["9007199254740993.99", "0.01"]), formatCurrency("9007199254740994"));
+  assert.equal(formatCurrencyTotal(["-0.50", "0.10"]), formatCurrency("-0.40"));
+  assert.equal(formatCurrencyTotal([278000, "22000.00"]), formatCurrency(300000));
+});
 
 test("boundary test: exact monetary precision for required amounts without IEEE-754 precision loss", () => {
   const boundaryCases = [

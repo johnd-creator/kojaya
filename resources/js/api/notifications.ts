@@ -54,7 +54,7 @@ export async function deleteNotification(
 
 export async function fetchNotificationPreferences(): Promise<NotificationPreference> {
   const response = await axios.get("/api/notifications/preferences");
-  return response.data;
+  return response.data.data;
 }
 
 export async function updateNotificationPreferences(
@@ -64,5 +64,5 @@ export async function updateNotificationPreferences(
     "/api/notifications/preferences",
     preferences,
   );
-  return response.data;
+  return response.data.data;
 }

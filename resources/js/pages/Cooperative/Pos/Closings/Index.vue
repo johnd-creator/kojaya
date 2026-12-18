@@ -51,7 +51,7 @@ function closeDay(): void {
     >
         <PageContainer>
             <div class="flex flex-col gap-6">
-                <header class="flex items-center justify-between">
+                <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div class="flex items-center gap-4">
                         <Button variant="ghost" size="icon" class="rounded-full" as-child>
                             <Link href="/cooperative/pos" aria-label="Kembali ke POS" prefetch>
@@ -63,10 +63,10 @@ function closeDay(): void {
                             <p class="text-sm text-zinc-500">Kunci transaksi harian dan posting ke jurnal.</p>
                         </div>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex min-w-0 items-center gap-2 sm:shrink-0">
                         <Label for="closing-date" class="sr-only">Tanggal penutupan</Label>
-                        <Input id="closing-date" v-model="localDate" type="date" class="rounded-xl" />
-                        <Button class="rounded-xl" @click="applyDate">Terapkan</Button>
+                        <Input id="closing-date" v-model="localDate" type="date" class="min-w-0 rounded-xl" />
+                        <Button class="shrink-0 rounded-xl" @click="applyDate">Terapkan</Button>
                     </div>
                 </header>
 

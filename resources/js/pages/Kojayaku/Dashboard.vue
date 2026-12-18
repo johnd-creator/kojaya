@@ -19,7 +19,10 @@ import MidtransPaymentDialog from "@/components/Kojayaku/MidtransPaymentDialog.v
 import PageContainer from "@/components/PageContainer.vue";
 import AppLayout from "@/layouts/AppLayout.vue";
 import { formatCurrency, formatDate } from "@/lib/formatters";
-import { storeAccount as storeAccountRoute } from "@/routes/member";
+import {
+  transactions as memberTransactions,
+  storeAccount as storeAccountRoute,
+} from "@/routes/member";
 
 const page = usePage();
 
@@ -290,7 +293,7 @@ const memberTasks = computed<MemberTask[]>(() => {
       key: "simpanan-pokok",
       eyebrow: "Iuran awal",
       title: "Selesaikan Simpanan Pokok",
-      description: `Sisa pembayaran ${formatCurrency(pokokRemaining.value)} sebelum layanan anggota aktif sepenuhnya.`,
+      description: `Sisa pembayaran ${showAmount(pokokRemaining.value)} sebelum layanan anggota aktif sepenuhnya.`,
       action: "pay-pokok",
       label: "Bayar sekarang",
       icon: WalletCards,
@@ -308,7 +311,7 @@ const memberTasks = computed<MemberTask[]>(() => {
       key: "simpanan-wajib",
       eyebrow: "Iuran berkala",
       title: "Bayar Simpanan Wajib",
-      description: `${props.simpanan_wajib_pending.count} tagihan tertunda dengan total ${formatCurrency(props.simpanan_wajib_pending.total_amount)}.`,
+      description: `${props.simpanan_wajib_pending.count} tagihan tertunda dengan total ${showAmount(props.simpanan_wajib_pending.total_amount)}.`,
       action: "pay-wajib",
       label: "Lihat tagihan",
       icon: WalletCards,
@@ -329,7 +332,7 @@ const memberTasks = computed<MemberTask[]>(() => {
         key: `loan-installment-${loan.id}-${installment.id}`,
         eyebrow: `Cicilan ke-${installment.installment_no}`,
         title: `Bayar cicilan ${loan.loan_type?.name ?? "pinjaman"}`,
-        description: `${formatCurrency(installment.remaining_amount)} jatuh tempo ${formatDate(installment.due_date)}.`,
+        description: `${showAmount(installment.remaining_amount)} jatuh tempo ${formatDate(installment.due_date)}.`,
         action: "pay-installment",
         label: "Lihat cicilan",
         icon: CreditCard,
@@ -354,12 +357,15 @@ const memberTasks = computed<MemberTask[]>(() => {
   return tasks;
 });
 
+const hiddenAmounts = ref(false);
+const showAmount = (amount: Parameters<typeof formatCurrency>[0]) =>
+  hiddenAmounts.value ? "••••••" : formatCurrency(amount);
 const summaryCards = computed(() => [
   {
     label: "Saldo Toko",
     value:
       props.can_preview_financial_summary && props.store_account
-        ? formatCurrency(props.store_account.balance)
+        ? showAmount(props.store_account.balance)
         : props.can_preview_financial_summary
           ? "Belum tersedia"
           : "Terkunci",
@@ -372,7 +378,7 @@ const summaryCards = computed(() => [
   {
     label: "Saldo Simpanan",
     value: props.can_preview_financial_summary
-      ? formatCurrency(props.summary.savings_balance)
+      ? showAmount(props.summary.savings_balance)
       : "Terkunci",
     icon: WalletCards,
     iconClass:
@@ -384,7 +390,7 @@ const summaryCards = computed(() => [
   {
     label: "Pinjaman Aktif",
     value: props.can_preview_financial_summary
-      ? formatCurrency(props.summary.loan_outstanding)
+      ? showAmount(props.summary.loan_outstanding)
       : "Terkunci",
     icon: CreditCard,
     iconClass:
@@ -464,9 +470,9 @@ function taskHref(task: MemberTask): string {
                 Selamat datang kembali,
               </p>
               <div class="mt-1 flex flex-wrap items-center gap-3">
-                <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">
+                <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">
                   {{ member.name }}
-                </h2>
+                </h1>
                 <span
                   class="rounded-full bg-white/20 px-3.5 py-0.5 text-xs font-semibold border border-white/30 backdrop-blur-md text-white shadow-sm"
                 >
@@ -518,6 +524,15 @@ function taskHref(task: MemberTask): string {
           </Link>
         </div>
 
+        <button
+          v-if="can_preview_financial_summary"
+          type="button"
+          class="min-h-11 self-end text-sm font-medium text-emerald-800 dark:text-emerald-300"
+          :aria-pressed="hiddenAmounts"
+          @click="hiddenAmounts = !hiddenAmounts"
+        >
+          {{ hiddenAmounts ? "Tampilkan nominal" : "Sembunyikan nominal" }}
+        </button>
         <section
           class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
           aria-label="Ringkasan keuangan anggota"
@@ -529,7 +544,7 @@ function taskHref(task: MemberTask): string {
             :href="card.href ?? undefined"
             :aria-disabled="card.href ? undefined : 'true'"
             :class="[
-              'group rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm transition-all duration-200 dark:border-zinc-800 dark:bg-zinc-900 sm:p-5',
+              'group min-w-0 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm transition-all duration-200 dark:border-zinc-800 dark:bg-zinc-900 sm:p-5',
               card.href
                 ? 'hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:hover:border-emerald-700 dark:focus-visible:ring-offset-zinc-950'
                 : 'cursor-not-allowed opacity-80',
@@ -549,7 +564,7 @@ function taskHref(task: MemberTask): string {
                   {{ card.label }}
                 </p>
                 <p
-                  class="mt-1 text-lg font-extrabold tracking-tight text-zinc-950 dark:text-white sm:text-xl"
+                  class="mt-1 text-base tabular-nums [overflow-wrap:anywhere] font-extrabold tracking-tight text-zinc-950 dark:text-white sm:text-xl"
                 >
                   {{ card.value }}
                 </p>
@@ -759,7 +774,7 @@ function taskHref(task: MemberTask): string {
                   <p
                     class="font-extrabold text-zinc-900 dark:text-white text-sm"
                   >
-                    {{ formatCurrency(loan.outstanding_amount) }}
+                    {{ showAmount(loan.outstanding_amount) }}
                   </p>
                 </div>
               </div>
@@ -775,6 +790,45 @@ function taskHref(task: MemberTask): string {
           </div>
         </section>
 
+        <section
+          v-if="can_preview_financial_summary"
+          class="rounded-2xl border bg-card p-4"
+        >
+          <header class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-semibold">Aktivitas terakhir</h2>
+            <Link
+              v-if="can_access_financial_features"
+              :href="memberTransactions().url"
+              class="inline-flex min-h-11 items-center text-sm font-semibold text-emerald-800 dark:text-emerald-300"
+              >Lihat riwayat <ChevronRight class="size-4"
+            /></Link>
+          </header>
+          <p
+            v-if="!recentTransactions?.length"
+            class="py-3 text-sm text-muted-foreground"
+          >
+            Belum ada aktivitas keuangan.
+          </p>
+          <ul class="divide-y">
+            <li
+              v-for="row in recentTransactions?.slice(0, 5)"
+              :key="row.id"
+              class="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
+            >
+              <div class="min-w-0 [overflow-wrap:anywhere]">
+                <p class="font-medium">{{ row.title }}</p>
+                <p class="text-xs text-muted-foreground">
+                  {{
+                    row.occurred_at ? formatDate(row.occurred_at) : row.subtitle
+                  }}
+                </p>
+              </div>
+              <strong class="tabular-nums [overflow-wrap:anywhere]">{{
+                showAmount(row.amount ?? row.total_amount)
+              }}</strong>
+            </li>
+          </ul>
+        </section>
         <!-- Help Section Banner -->
         <section
           class="flex flex-col gap-4 rounded-3xl border border-emerald-100 dark:border-emerald-900/35 bg-gradient-to-br from-emerald-50/60 to-teal-50/30 dark:from-emerald-950/20 dark:to-teal-950/10 p-6 sm:flex-row sm:items-center sm:justify-between shadow-sm"

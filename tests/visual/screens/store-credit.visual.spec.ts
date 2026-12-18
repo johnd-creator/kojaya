@@ -95,7 +95,7 @@ test("Saldo Toko validation error @visual", async ({ page }, testInfo) => {
         await storeCredit.openAccountDialog();
         const dialog = page.getByRole("dialog");
         await dialog.locator("select").evaluate((element) => element.removeAttribute("required"));
-        await dialog.locator("form").evaluate((form) => form.requestSubmit());
+        await dialog.locator("form").evaluate((form: HTMLFormElement) => form.requestSubmit());
         await page.locator("p.text-xs.text-red-500").first().waitFor({ state: "visible" });
         await captureScreen(page, testInfo, screen("store-credit-index-validation-error"));
     } finally { await finish(runtime, testInfo); }

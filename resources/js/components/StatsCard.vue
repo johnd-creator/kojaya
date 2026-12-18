@@ -19,19 +19,19 @@ withDefaults(defineProps<Props>(), {
 
 <template>
   <div
-    class="flex items-center justify-between rounded-xl border border-zinc-200/80 bg-gradient-to-br from-white to-zinc-50 p-5 shadow-sm shadow-zinc-950/5 dark:border-zinc-800/80 dark:from-zinc-900 dark:to-zinc-950"
+    class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-zinc-200/80 bg-gradient-to-br from-white to-zinc-50 p-3 sm:p-5 shadow-sm shadow-zinc-950/5 dark:border-zinc-800/80 dark:from-zinc-900 dark:to-zinc-950"
   >
-    <div>
+    <div class="contents">
       <p class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
         {{ label }}
       </p>
-      <h2 class="mt-1 text-3xl font-bold" :class="valueClass">{{ value }}</h2>
+      <h2 class="col-span-full row-start-2 text-xl sm:text-2xl font-bold tabular-nums [overflow-wrap:anywhere]" :class="valueClass">{{ value }}</h2>
     </div>
     <div
-      class="flex h-12 w-12 items-center justify-center rounded-full"
+      class="col-start-2 row-start-1 flex size-8 sm:size-10 items-center justify-center rounded-full"
       :class="iconContainerClass"
     >
-      <component :is="icon" class="h-6 w-6" :class="iconClass" />
+      <component :is="icon" class="size-5" :class="iconClass" />
     </div>
   </div>
 </template>

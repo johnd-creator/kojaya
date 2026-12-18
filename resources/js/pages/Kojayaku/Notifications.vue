@@ -93,12 +93,12 @@ const markAsRead = (id: string): void => {
     {},
     { preserveScroll: true, only: [] },
   );
-  router.reload({ preserveScroll: true });
+  router.reload();
 };
 
 const markAllAsRead = (): void => {
   router.post("/api/notifications/mark-all-read", {}, { preserveScroll: true });
-  router.reload({ preserveScroll: true });
+  router.reload();
 };
 </script>
 

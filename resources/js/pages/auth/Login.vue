@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-vue-next";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import AppVersion from "@/components/AppVersion.vue";
 import InputError from "@/components/InputError.vue";
 import TextLink from "@/components/TextLink.vue";
 import { Button } from "@/components/ui/button";
@@ -58,8 +59,8 @@ onBeforeUnmount(() => {
   }
 });
 const page = usePage();
-const googleSsoEnabled = computed<boolean>(
-  () => Boolean((page.props as { googleSsoEnabled?: boolean }).googleSsoEnabled),
+const googleSsoEnabled = computed<boolean>(() =>
+  Boolean((page.props as { googleSsoEnabled?: boolean }).googleSsoEnabled),
 );
 const flashErrors = computed<{ sso?: string }>(() => {
   const errors = (page.props as { errors?: Record<string, string> }).errors;
@@ -400,7 +401,10 @@ const modules = [
         <span>&middot;</span>
         <span>Profesional</span>
       </div>
-      <p>&copy; 2026 Kojaya. All rights reserved.</p>
+      <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+        <AppVersion />
+        <p>&copy; 2026 Kojaya. All rights reserved.</p>
+      </div>
     </footer>
   </main>
 </template>

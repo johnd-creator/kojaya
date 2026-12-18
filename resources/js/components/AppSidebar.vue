@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link, usePage } from "@inertiajs/vue3";
+import AppVersion from "@/components/AppVersion.vue";
 import {
   BarChart3,
   BookOpen,
@@ -1017,6 +1018,9 @@ const navigationLabel = computed(() => {
     <SidebarFooter>
       <NavFooter :items="footerNavItems" />
       <NavUser />
+      <AppVersion
+        class="px-2 pb-1 text-sidebar-foreground/80! group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:text-[9px]"
+      />
     </SidebarFooter>
   </Sidebar>
   <slot />

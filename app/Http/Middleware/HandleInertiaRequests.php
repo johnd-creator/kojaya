@@ -45,6 +45,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'csrf_token' => csrf_token(),
             'name' => config('app.name'),
+            'appVersion' => config('app.version'),
             'auth' => [
                 'user' => $this->authenticatedUserData($request->user()),
                 'roles' => fn () => $request->user()?->getRoleNames() ?? [],

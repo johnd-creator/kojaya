@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use PDO;
 use RuntimeException;
+use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
 use Throwable;
@@ -45,13 +46,8 @@ class PostgresRestoreDrillTest extends TestCase
             throw new RuntimeException('PostgreSQL restore drill REQUIRES PostgreSQL (DB_CONNECTION=pgsql). Got DB_CONNECTION='.self::$requiredConnection);
         }
 
-        // Verify pg_dump and pg_restore binaries are available
-        $pgDumpCheck = new Process(['which', 'pg_dump']);
-        $pgDumpCheck->run();
-        $pgRestoreCheck = new Process(['which', 'pg_restore']);
-        $pgRestoreCheck->run();
-
-        if (! $pgDumpCheck->isSuccessful() || ! $pgRestoreCheck->isSuccessful()) {
+        $finder = new ExecutableFinder;
+        if ($finder->find('pg_dump') === null || $finder->find('pg_restore') === null) {
             throw new RuntimeException('pg_dump and pg_restore binaries are required for PostgreSQL restore drill.');
         }
 

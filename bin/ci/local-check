@@ -1,0 +1,717 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Kojaya\LocalChecks;
+
+use Closure;
+use Dotenv\Dotenv;
+use FilesystemIterator;
+use InvalidArgumentException;
+use PDO;
+use PDOException;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use RuntimeException;
+use SimpleXMLElement;
+use Symfony\Component\Process\Process;
+use Throwable;
+
+require dirname(__DIR__, 2).'/vendor/autoload.php';
+
+const ROOT = __DIR__.'/../..';
+const READINESS_TESTS = [
+    'tests/Feature/Phase4ReadinessGateTest.php',
+    'tests/Feature/ReleasePreflightTest.php',
+    'tests/Feature/ProductionReadinessP0P2Test.php',
+    'tests/Feature/PhaseDProductionSmokeTest.php',
+];
+
+function command(array $arguments, array $env = [], string $cwd = ROOT): Process
+{
+    $process = new Process($arguments, $cwd, $env);
+    $process->setTimeout(null);
+
+    return $process;
+}
+
+function output(array $arguments, string $cwd = ROOT): string
+{
+    return command($arguments, [], $cwd)->mustRun()->getOutput();
+}
+
+function gitPaths(array $arguments): array
+{
+    return array_values(array_filter(explode("\0", output(['git', ...$arguments, '-z'])), 'strlen'));
+}
+
+function sourceIdentity(string $root = ROOT): array
+{
+    $files = [];
+    $untracked = output(['git', 'ls-files', '--exclude-standard', '--others', '-z'], $root);
+    foreach (array_filter(explode("\0", $untracked), 'strlen') as $path) {
+        $files[$path] = is_link($root.'/'.$path)
+            ? hash('sha256', 'symlink:'.readlink($root.'/'.$path))
+            : hash_file('sha256', $root.'/'.$path);
+    }
+
+    return [
+        'head' => trim(output(['git', 'rev-parse', 'HEAD'], $root)),
+        'tracked_diff_sha256' => hash('sha256', output(['git', 'diff', '--binary', '--no-ext-diff', '--no-textconv', 'HEAD'], $root)),
+        'untracked_sha256' => $files,
+    ];
+}
+
+final class PrerequisiteUnavailable extends RuntimeException {}
+
+final class CheckProcessFailed extends RuntimeException
+{
+    public function __construct(public readonly ?int $exitCode, public readonly ?int $signal, string $message)
+    {
+        parent::__construct($message);
+    }
+
+    public static function fromProcess(Process $process, string $message): self
+    {
+        return new self($process->getExitCode(), $process->hasBeenSignaled() ? $process->getTermSignal() : null, $message);
+    }
+}
+
+function materializeCandidate(string $destination, string $source = ROOT): array
+{
+    $parent = realpath(dirname($destination));
+    if ($parent === false || file_exists($destination) || is_link($destination)) {
+        throw new RuntimeException('Choose a new checkout directory inside an existing parent.');
+    }
+    $destination = $parent.'/'.basename($destination);
+    $identity = sourceIdentity($source);
+    $clone = command(['git', '-c', 'core.autocrlf=false', 'clone', '--no-hardlinks', '--no-checkout', $source, $destination], cwd: $source);
+    $clone->mustRun();
+    command(['git', 'config', 'core.autocrlf', 'false'], cwd: $destination)->mustRun();
+    command(['git', 'checkout', '--detach', $identity['head']], cwd: $destination)->mustRun();
+    $patch = output(['git', 'diff', '--binary', '--no-ext-diff', '--no-textconv', 'HEAD'], $source);
+    if ($patch !== '') {
+        $apply = command(['git', 'apply', '--binary', '-'], cwd: $destination);
+        $apply->setInput($patch)->mustRun();
+    }
+    foreach ($identity['untracked_sha256'] as $path => $digest) {
+        if (is_link($source.'/'.$path) || file_exists($destination.'/'.$path)) {
+            throw new RuntimeException('Candidate contains an unsupported or conflicting new file.');
+        }
+        $directory = dirname($destination.'/'.$path);
+        if (! is_dir($directory) && ! mkdir($directory, 0700, true)) {
+            throw new RuntimeException('Unable to prepare candidate directories.');
+        }
+        if (! copy($source.'/'.$path, $destination.'/'.$path)
+            || hash_file('sha256', $destination.'/'.$path) !== $digest) {
+            throw new RuntimeException('New candidate file failed its content digest.');
+        }
+    }
+    if (sourceIdentity($source) !== $identity || sourceIdentity($destination) !== $identity) {
+        throw new RuntimeException('Candidate checkout does not match the recorded source.');
+    }
+
+    return ['checkout' => $destination, 'source' => $identity];
+}
+
+function xmlReport(string $path): SimpleXMLElement
+{
+    $xml = is_file($path) ? simplexml_load_file($path, options: LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING) : false;
+    if ($xml === false) {
+        throw new RuntimeException('Missing or invalid XML: '.basename($path));
+    }
+
+    return $xml;
+}
+
+function checkJunit(string $path, ?string $inventory = null): array
+{
+    $report = xmlReport($path);
+    $cases = $report->xpath('//testcase');
+    if (! $cases || $report->xpath('//error | //failure | //skipped')) {
+        throw new RuntimeException('JUnit is empty or reports an error, failure, or skip.');
+    }
+    $ids = [];
+    $assertions = 0;
+    foreach ($cases as $case) {
+        $id = $case['class'].'::'.(string) $case['name'];
+        if (isset($ids[$id])) {
+            throw new RuntimeException('Duplicate JUnit testcase: '.$id);
+        }
+        $ids[$id] = true;
+        $assertions += (int) $case['assertions'];
+    }
+    if ($inventory !== null) {
+        $listed = xmlReport($inventory)->xpath('//*[local-name() = "testMethod"]');
+        $expected = array_map(static fn (SimpleXMLElement $test): string => (string) $test['id'], $listed);
+        $actual = array_keys($ids);
+        // PHPUnit 11 lists both numeric and named datasets with a # prefix.
+        $expected = array_map(static fn (string $id): string => preg_replace_callback(
+            '/([#@])(.+)$/s',
+            static fn (array $match): string => ' with data set '.($match[1] === '#' && ctype_digit($match[2]) ? '#'.$match[2] : '"'.$match[2].'"'),
+            $id,
+        ), $expected);
+        $missing = array_diff($expected, $actual);
+        $extra = array_diff($actual, $expected);
+        if ($expected === [] || count($expected) !== count($actual) || $missing || $extra) {
+            throw new RuntimeException(sprintf('Inventory mismatch. Expected %d, executed %d. Missing: %s. Unexpected: %s.',
+                count($expected), count($actual), implode(', ', array_slice($missing, 0, 4)), implode(', ', array_slice($extra, 0, 4))));
+        }
+    }
+
+    return ['tests' => count($cases), 'assertions' => $assertions];
+}
+
+function forcedPhpunitEnvironment(string $config): array
+{
+    $xml = xmlReport($config);
+    $values = [];
+    foreach ($xml->php->env ?? [] as $entry) {
+        if ((string) $entry['force'] === 'true') {
+            $values[(string) $entry['name']] = (string) $entry['value'];
+        }
+    }
+
+    return $values;
+}
+
+function expectProfile(string $config, string $driver, string $database): void
+{
+    $values = forcedPhpunitEnvironment($config);
+    if (($values['APP_ENV'] ?? null) !== 'testing' || ($values['DB_CONNECTION'] ?? null) !== $driver
+        || ($values['DB_DATABASE'] ?? null) !== $database) {
+        throw new RuntimeException('PHPUnit configuration does not force the expected isolated database.');
+    }
+}
+
+function verifyDatabase(string $profile, string $database): void
+{
+    $app = require getcwd().'/bootstrap/app.php';
+    $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+    $connection = $app['db']->connection();
+    $driver = $profile === 'pgsql' ? 'pgsql' : 'sqlite';
+    $environment = $profile === 'browser' ? 'playwright' : 'testing';
+    if ($app->configurationIsCached() || ! $app->environment($environment)
+        || $connection->getDriverName() !== $driver || $connection->getDatabaseName() !== $database
+        || $connection->getConfig('url') !== null) {
+        throw new RuntimeException('Effective database does not match the expected isolated profile.');
+    }
+    $connection->getPdo();
+}
+
+if (($argv[1] ?? '') === 'verify-database') {
+    try {
+        verifyDatabase($argv[2], $argv[3]);
+        exit(0);
+    } catch (Throwable $error) {
+        fwrite(STDERR, $error->getMessage().PHP_EOL);
+        exit(1);
+    }
+}
+
+final class LocalChecks
+{
+    private readonly string $run;
+
+    private readonly array $environment;
+
+    private array $report;
+
+    public function __construct(string $mode)
+    {
+        $parent = realpath(ROOT.'/storage/app/private');
+        if ($parent === false) {
+            throw new RuntimeException('Private storage directory is unavailable.');
+        }
+        $this->run = str_replace('\\', '/', $parent).'/checks/'.gmdate('Ymd-His').'-'.bin2hex(random_bytes(4));
+        if (! mkdir($this->run, 0700, true)) {
+            throw new RuntimeException('Unable to create the private report directory.');
+        }
+        $this->environment = [
+            ...Dotenv::parse(file_get_contents(ROOT.'/.env.example')),
+            'APP_ENV' => 'testing',
+            'APP_KEY' => 'base64:'.base64_encode(random_bytes(32)),
+            'APP_CONFIG_CACHE' => $this->run.'/config.php',
+            'DB_CONNECTION' => 'sqlite',
+            'DB_DATABASE' => ':memory:',
+            'DB_URL' => 'null',
+            'PHPUNIT_PGSQL_SUITE' => 'false',
+            'CACHE_STORE' => 'array',
+            'SESSION_DRIVER' => 'array',
+            'QUEUE_CONNECTION' => 'sync',
+            'MAIL_MAILER' => 'array',
+            'MIDTRANS_IS_PRODUCTION' => 'false',
+            'MIDTRANS_SERVER_KEY' => '',
+            'XDEBUG_MODE' => 'off',
+        ];
+        $this->report = [
+            'mode' => $mode,
+            'status' => 'RUNNING',
+            'started_at' => gmdate(DATE_ATOM),
+            'source' => sourceIdentity(),
+            'stages' => [],
+        ];
+        $this->save();
+        echo "Reports: {$this->run}\n";
+    }
+
+    private function save(): void
+    {
+        file_put_contents($this->run.'/summary.json', json_encode($this->report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n");
+    }
+
+    private function stage(string $name, Closure $check, bool $ready = true): bool
+    {
+        $started = microtime(true);
+        $status = 'BLOCKED';
+        $details = [];
+        if ($ready) {
+            echo "\n[$name]\n";
+            try {
+                $details = $check() ?? [];
+                $status = 'PASS';
+            } catch (Throwable $error) {
+                $status = $error instanceof PrerequisiteUnavailable ? 'BLOCKED' : 'FAIL';
+                $details = ['reason' => $error->getMessage()];
+                if ($error instanceof CheckProcessFailed) {
+                    $status = $error->signal !== null || ($error->exitCode ?? 0) < 0 ? 'INTERRUPTED' : 'FAIL';
+                    $details['exit_code'] = $error->exitCode;
+                    $details['signal'] = $error->signal;
+                }
+            }
+        } else {
+            $details = ['reason' => 'A required preceding stage failed.'];
+        }
+        $this->report['stages'][$name] = ['status' => $status, 'seconds' => round(microtime(true) - $started, 2), ...$details];
+        echo "$name: $status".(isset($details['reason']) ? " ({$details['reason']})" : '')."\n";
+        $this->save();
+
+        return $status === 'PASS';
+    }
+
+    private function run(string $stage, array $arguments, array $env = [], string $cwd = ROOT): void
+    {
+        $process = command($arguments, [...$this->environment, ...$env], $cwd);
+        $log = fopen($this->run.'/'.$stage.'.log', 'ab');
+        if ($log === false) {
+            throw new RuntimeException('Unable to write stage log.');
+        }
+        try {
+            $process->start();
+            $lastHeartbeat = microtime(true);
+            while ($process->isRunning()) {
+                foreach ([$process->getIncrementalOutput(), $process->getIncrementalErrorOutput()] as $buffer) {
+                    fwrite($log, $buffer);
+                    echo $buffer;
+                }
+                if (microtime(true) - $lastHeartbeat >= 30) {
+                    $heartbeat = sprintf("[%s] child pid=%d, elapsed=%.0fs; still running\n",
+                        $stage, $process->getPid(), microtime(true) - $process->getStartTime());
+                    fwrite($log, $heartbeat);
+                    echo $heartbeat;
+                    $lastHeartbeat = microtime(true);
+                }
+                usleep(100000);
+            }
+            foreach ([$process->getIncrementalOutput(), $process->getIncrementalErrorOutput()] as $buffer) {
+                fwrite($log, $buffer);
+                echo $buffer;
+            }
+        } finally {
+            fclose($log);
+        }
+        if (! $process->isSuccessful()) {
+            throw CheckProcessFailed::fromProcess($process,
+                basename($arguments[0]).' exited '.($process->getExitCode() ?? 'without an exit code').'. See '.$stage.'.log.');
+        }
+    }
+
+    private function php(string $stage, array $arguments, array $env = [], string $cwd = ROOT): void
+    {
+        $this->run($stage, [PHP_BINARY, ...$arguments], $env, $cwd);
+    }
+
+    private function npm(string $stage, array $arguments, array $env = [], string $cwd = ROOT): void
+    {
+        $this->run($stage, [PHP_OS_FAMILY === 'Windows' ? 'npm.cmd' : 'npm', ...$arguments], $env, $cwd);
+    }
+
+    private function db(string $profile, string $database, array $env = [], string $cwd = ROOT): void
+    {
+        $this->php('database-'.$profile, [__FILE__, 'verify-database', $profile, $database], $env, $cwd);
+    }
+
+    private function phpunit(string $stage, array $arguments, array $env = []): array
+    {
+        $junit = $this->run.'/'.$stage.'.xml';
+        $this->php($stage, ['vendor/bin/phpunit', ...$arguments, '--log-junit', $junit], [
+            ...forcedPhpunitEnvironment($arguments[1]),
+            ...$env,
+        ]);
+
+        return checkJunit($junit);
+    }
+
+    private function finish(): int
+    {
+        $this->stage('source-identity', function (): void {
+            if (sourceIdentity() !== $this->report['source']) {
+                throw new RuntimeException('Candidate source changed during this run.');
+            }
+        });
+        $statuses = array_column($this->report['stages'], 'status');
+        $this->report['status'] = $statuses && array_unique($statuses) === ['PASS'] ? 'PASS' : 'FAIL';
+        $this->report['finished_at'] = gmdate(DATE_ATOM);
+        $this->save();
+        echo "\n{$this->report['mode']}: {$this->report['status']} ({$this->run}/summary.json)\n";
+
+        return $this->report['status'] === 'PASS' ? 0 : 1;
+    }
+
+    private function bootstrap(): bool
+    {
+        return $this->stage('runtime-and-sqlite', function (): array {
+            if (PHP_VERSION_ID < 80401 || PHP_VERSION_ID >= 80500) {
+                throw new RuntimeException('Use PHP 8.4.1 or newer within the PHP 8.4 series.');
+            }
+            expectProfile(ROOT.'/phpunit.xml', 'sqlite', ':memory:');
+            $this->db('sqlite', ':memory:');
+
+            return [
+                'os' => PHP_OS_FAMILY,
+                'php' => PHP_VERSION,
+                'xdebug' => phpversion('xdebug') ?: null,
+                'composer' => trim(output([PHP_OS_FAMILY === 'Windows' ? 'composer.bat' : 'composer', '--version', '--no-ansi'])),
+                'node' => trim(output(['node', '--version'])),
+                'npm' => trim(output([PHP_OS_FAMILY === 'Windows' ? 'npm.cmd' : 'npm', '--version'])),
+            ];
+        });
+    }
+
+    private function pint(array $flags): void
+    {
+        $this->php('pint', ['vendor/bin/pint', '--test', '--format=agent', ...$flags]);
+        $this->php('pint', ['vendor/bin/pint', '--test', '--format=agent', 'bin/ci/local-check']);
+    }
+
+    private function build(array $env = [], string $cwd = ROOT): void
+    {
+        if (file_exists($cwd.'/public/hot')) {
+            throw new RuntimeException('Stop the Vite dev server and remove its stale hot file before checking a production build.');
+        }
+        $env['GITHUB_SHA'] = $this->report['source']['head'];
+        $this->npm('frontend-build', ['run', 'build'], $env, $cwd);
+        $this->php('frontend-build', ['bin/ci/frontend-artifact', 'create', 'public/build'], $env, $cwd);
+        $this->php('frontend-build', ['bin/ci/frontend-artifact', 'verify', 'public/build'], $env, $cwd);
+    }
+
+    public function quick(array $selection): int
+    {
+        $ready = $this->bootstrap();
+        $this->stage('pint', fn () => $this->pint(['--dirty']));
+        $modified = array_merge(gitPaths(['diff', '--name-only', 'HEAD']), gitPaths(['ls-files', '--others', '--exclude-standard']));
+        $frontend = preg_grep('~^(resources/|package(-lock)?\.json$|vite\.config\.|routes/)~', $modified);
+        $buildOk = true;
+        if ($frontend || ! is_file(ROOT.'/public/build/manifest.json')) {
+            $buildOk = $this->stage('frontend-build', fn () => $this->build());
+        }
+        $this->stage('phpunit-quick', function () use ($selection): array {
+            $selection = $selection ?: ['tests/Unit/Ci/LocalCheckTest.php', 'tests/Feature/PhaseDOpenApiSnapshotTest.php'];
+
+            return ['selection' => $selection, ...$this->phpunit('phpunit-quick', ['-c', 'phpunit.xml', ...$selection])];
+        }, $ready && $buildOk);
+
+        return $this->finish();
+    }
+
+    public function full(int $workers): int
+    {
+        $ready = $this->bootstrap();
+        $this->stage('pint', fn () => $this->pint(['--parallel']));
+        $this->stage('composer-audit', fn () => $this->run('composer-audit', [
+            PHP_OS_FAMILY === 'Windows' ? 'composer.bat' : 'composer', 'audit', '--locked', '--abandoned=report', '--no-interaction',
+        ]));
+        $this->stage('npm-audit', fn () => $this->npm('npm-audit', ['audit']));
+        $this->stage('dependency-regressions', fn () => $this->run('dependency-regressions', ['node', '--test', 'tests/node/dependency-security.test.mjs']));
+        $this->stage('openapi-drift', fn () => $this->php('openapi-drift', ['artisan', 'openapi:snapshot', '--check']), $ready);
+        $built = $this->stage('frontend-build', fn () => $this->build(), $ready);
+        $this->stage('typescript', fn () => $this->run('typescript', [
+            'node', 'node_modules/vue-tsc/bin/vue-tsc.js', '--noEmit',
+        ]), $built);
+        $this->stage('wayfinder-drift', function (): void {
+            if (gitPaths(['ls-files', '--', 'resources/js/actions', 'resources/js/routes'])) {
+                throw new RuntimeException('Generated Wayfinder paths are tracked.');
+            }
+            $env = ['GITHUB_SHA' => $this->report['source']['head']];
+            $this->php('wayfinder-drift', ['artisan', 'wayfinder:generate', '--with-form', '--no-interaction'], $env);
+            foreach (['actions', 'routes'] as $generated) {
+                $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(ROOT.'/resources/js/'.$generated, FilesystemIterator::SKIP_DOTS));
+                if (iterator_count($files) === 0) {
+                    throw new RuntimeException('Wayfinder generation did not produce '.$generated.' files.');
+                }
+            }
+            $this->php('wayfinder-drift', ['bin/ci/frontend-artifact', 'verify-generated', 'public/build'], $env);
+        }, $built);
+        $this->stage('migration-seed', function (): void {
+            $database = $this->run.'/migration-seed.sqlite';
+            if (! touch($database)) {
+                throw new RuntimeException('Unable to create disposable SQLite database.');
+            }
+            $env = ['DB_DATABASE' => $database, 'COOPERATIVE_BOOTSTRAP_ORGANIZATION_NAME' => 'CI Test Cooperative'];
+            $this->db('sqlite', $database, $env);
+            $this->php('migration-seed', ['artisan', 'migrate', '--seed', '--force', '--no-interaction'], $env);
+        }, $ready);
+        $this->stage('seed-integrity', fn () => $this->phpunit('seed-integrity', ['-c', 'phpunit.xml', 'tests/Feature/SEED09/SeedIntegrityGateTest.php']), $ready && $built);
+        $this->stage('readiness-preflight', fn () => $this->phpunit('readiness-preflight', ['-c', 'phpunit.xml', ...READINESS_TESTS]), $ready && $built);
+        $this->stage('postgresql', fn () => $this->postgresql(), $ready);
+        $this->stage('ui-baselines', fn () => $this->npm('ui-baselines', ['run', 'ui:verify-baselines']));
+        $this->stage('browser-audit', fn () => $this->browser(), $ready && $built);
+        $this->stage('phpunit-full', fn () => $this->fullPhpunit($workers), $ready && $built);
+
+        return $this->finish();
+    }
+
+    private function fullPhpunit(int $workers): array
+    {
+        if (! extension_loaded('xdebug')) {
+            throw new PrerequisiteUnavailable('Xdebug is required for the complete PHPUnit coverage gate.');
+        }
+        $inventory = $this->run.'/inventory.xml';
+        $rawConfig = $this->run.'/shard-raw.xml';
+        $config = $this->run.'/phpunit.xml';
+        $this->php('phpunit-inventory', ['vendor/bin/phpunit', '-c', 'phpunit.xml', '--list-tests-xml', $inventory]);
+        $this->php('phpunit-shard', ['bin/ci/phpunit-shard', 'verify', '--total=1']);
+        $this->php('phpunit-shard', [
+            'bin/ci/phpunit-shard', 'generate-config', '--total=1', '--shard=1', '--output='.$rawConfig,
+            '--coverage-file='.$this->run.'/shard-1.cov', '--junit-file='.$this->run.'/shard-1.xml',
+        ]);
+        $xml = xmlReport($rawConfig);
+        $root = str_replace('\\', '/', realpath(ROOT));
+        $xml['bootstrap'] = $root.'/vendor/autoload.php';
+        $xml['cacheDirectory'] = $this->run.'/phpunit-cache';
+        foreach ($xml->xpath('//testsuites//file | //source//directory | //source//file') as $node) {
+            $node[0] = $root.'/'.(string) $node;
+        }
+        $xml->asXML($config);
+        expectProfile($config, 'sqlite', ':memory:');
+        $this->php('phpunit-full', ['vendor/bin/paratest', '--verbose', '--processes='.$workers, '--tmp-dir='.$this->run, '--configuration='.$config], [
+            ...forcedPhpunitEnvironment($config),
+            'XDEBUG_MODE' => 'coverage',
+        ]);
+        $counts = checkJunit($this->run.'/shard-1.xml', $inventory);
+        $clover = $this->run.'/clover.xml';
+        $this->php('phpunit-aggregate', [
+            'bin/ci/phpunit-aggregate', '--total=1', '--artifacts-dir='.$this->run,
+            '--min-coverage=60', '--min-tests=2211', '--clover='.$clover,
+        ]);
+        $metrics = xmlReport($clover)->project->metrics;
+        if ((int) $metrics['statements'] <= 0) {
+            throw new RuntimeException('Clover is missing statement coverage.');
+        }
+
+        return [...$counts, 'coverage_percent' => round(100 * (int) $metrics['coveredstatements'] / (int) $metrics['statements'], 2), 'workers' => $workers];
+    }
+
+    private function postgresql(): array
+    {
+        $folder = $this->run.'/postgres';
+        $secretFile = $this->run.'/postgres-init-password';
+        $password = bin2hex(random_bytes(24));
+        file_put_contents($secretFile, $password."\n");
+        try {
+            $this->run('postgres-init', [
+                'initdb', '-D', $folder, '-U', 'kojaya', '--auth=scram-sha-256', '--pwfile='.$secretFile,
+                '--encoding=UTF8', '--locale=C', '--no-instructions',
+            ]);
+        } finally {
+            unlink($secretFile);
+        }
+        $socket = stream_socket_server('tcp://127.0.0.1:0');
+        if ($socket === false) {
+            throw new RuntimeException('Unable to reserve a local PostgreSQL port.');
+        }
+        $port = substr(strrchr(stream_socket_get_name($socket, false), ':'), 1);
+        fclose($socket);
+
+        // All clients use loopback TCP. Avoid Ubuntu's system-owned socket directory.
+        $server = command(['postgres', '-D', $folder, '-h', '127.0.0.1', '-p', $port, '-c', 'unix_socket_directories=']);
+        $server->start();
+        try {
+            $admin = null;
+            for ($attempt = 0; $attempt < 50 && $server->isRunning(); $attempt++) {
+                try {
+                    $admin = new PDO("pgsql:host=127.0.0.1;port=$port;dbname=postgres;connect_timeout=2", 'kojaya', $password);
+                    break;
+                } catch (PDOException) {
+                    usleep(200000);
+                }
+            }
+            $activeFolder = $admin?->query("select current_setting('data_directory')")->fetchColumn();
+            if (! $activeFolder || realpath($activeFolder) !== realpath($folder)) {
+                throw new RuntimeException('Disposable PostgreSQL server identity could not be verified.');
+            }
+            $version = $admin->query('show server_version')->fetchColumn();
+            foreach (['pg_dump', 'pg_restore'] as $client) {
+                $clientVersion = output([$client, '--version']);
+                if (! preg_match('/\b'.(int) $version.'\.\d+\b/', $clientVersion)) {
+                    throw new RuntimeException($client.' must match the disposable PostgreSQL server major version.');
+                }
+            }
+            $admin->exec('CREATE DATABASE kojaya_test');
+
+            $env = [
+                'DB_CONNECTION' => 'pgsql', 'DB_HOST' => '127.0.0.1', 'DB_PORT' => $port,
+                'DB_DATABASE' => 'kojaya_test', 'DB_USERNAME' => 'kojaya', 'DB_PASSWORD' => $password,
+                'PHPUNIT_PGSQL_SUITE' => 'true', 'SESSION_TEST_CLUSTER' => $activeFolder,
+            ];
+            $this->db('pgsql', 'kojaya_test', $env);
+            $config = $this->run.'/phpunit.pgsql.xml';
+            $xml = xmlReport(ROOT.'/phpunit.pgsql.xml');
+            $root = str_replace('\\', '/', realpath(ROOT));
+            $xml['bootstrap'] = $root.'/vendor/autoload.php';
+            foreach ($xml->xpath('//testsuites//file | //source//directory') as $node) {
+                $node[0] = $root.'/'.(string) $node;
+            }
+            foreach ($xml->php->env as $entry) {
+                $key = (string) $entry['name'];
+                if (isset($env[$key])) {
+                    // The child process already has the port and password; keep credentials out of reports.
+                    if ($key === 'DB_PASSWORD' || $key === 'DB_PORT') {
+                        unset($entry['force']);
+                    } else {
+                        $entry['value'] = $env[$key];
+                    }
+                }
+            }
+            $xml->asXML($config);
+            expectProfile($config, 'pgsql', 'kojaya_test');
+
+            $suites = [];
+            foreach (['PostgreSQLConcurrency', 'Document05PostgreSQL', 'BackupRestoreDrill'] as $suite) {
+                $this->stage($suite, function () use ($config, $suite, $env, &$suites): array {
+                    return $suites[$suite] = $this->phpunit($suite, ['-c', $config, '--testsuite', $suite], $env);
+                });
+            }
+            if (count($suites) !== 3) {
+                throw new RuntimeException('At least one mandatory PostgreSQL suite failed.');
+            }
+
+            return ['version' => $version, 'suites' => $suites];
+        } finally {
+            if ($server->isRunning()) {
+                $this->run('postgres-stop', ['pg_ctl', '-D', $folder, '-m', 'fast', '-w', 'stop']);
+            }
+            file_put_contents($this->run.'/postgres-server.log', $server->getOutput().$server->getErrorOutput());
+        }
+    }
+
+    private function browser(): void
+    {
+        if (PHP_OS_FAMILY !== 'Linux') {
+            throw new PrerequisiteUnavailable('Canonical browser comparison requires the CI-compatible Linux Chromium and fonts.');
+        }
+        $scratch = $this->run.'/browser';
+        $source = $this->report['source'];
+        $candidate = materializeCandidate($scratch);
+        if ($candidate['source'] !== $source) {
+            throw new RuntimeException('Browser checkout differs from the recorded candidate.');
+        }
+        $database = $this->run.'/playwright.sqlite';
+        if (! touch($database)) {
+            throw new RuntimeException('Unable to create disposable Playwright database.');
+        }
+        $base = trim(output(['git', 'rev-parse', 'origin/main']));
+        $env = [
+            ...Dotenv::parse(file_get_contents($scratch.'/.env.playwright.example')),
+            'CI' => 'true',
+            'APP_KEY' => $this->environment['APP_KEY'], 'DB_DATABASE' => $database, 'DB_URL' => 'null',
+            'PLAYWRIGHT_BROWSERS_PATH' => getenv('PLAYWRIGHT_BROWSERS_PATH') ?: false,
+            'UI_AUDIT_SCOPE' => 'all', 'UI_AUDIT_ENFORCE_COVERAGE' => '1',
+            'UI_AUDIT_EVENT_NAME' => 'local', 'UI_AUDIT_HEAD_SHA' => $source['head'],
+            'UI_AUDIT_TESTED_SHA' => $source['head'], 'UI_AUDIT_BASE_SHA' => $base,
+            'UI_AUDIT_DEFAULT_BRANCH' => 'main', 'UI_AUDIT_DEFAULT_BRANCH_SHA' => $base,
+        ];
+        $this->run('browser-dependencies', ['composer', 'install', '--no-interaction', '--prefer-dist', '--no-progress'], $env, $scratch);
+        $this->npm('browser-dependencies', ['ci', '--prefer-offline', '--no-audit', '--no-fund'], $env, $scratch);
+        $this->db('browser', $database, $env, $scratch);
+        $this->php('browser-prep', ['artisan', 'migrate', '--force', '--no-interaction'], $env, $scratch);
+        $this->php('browser-prep', ['artisan', 'db:seed', '--class=UiAuditSeeder', '--force', '--no-interaction'], $env, $scratch);
+        $this->php('browser-prep', ['artisan', 'storage:link', '--no-interaction'], $env, $scratch);
+        $this->build($env, $scratch);
+
+        $this->npm('guide-validation', ['run', 'docs:validate'], $env, $scratch);
+        $this->npm('guide-validation', ['run', 'docs:screenshots:test'], $env, $scratch);
+        $this->run('workspace-ui', ['node', '--test', 'tests/node/cooperative-workspace-ui.test.mjs',
+            'tests/node/operational-workspace-ui.test.mjs', 'tests/node/payment-approval-ui.test.mjs'], $env, $scratch);
+        $this->npm('browser-global-setup', ['run', 'ui:test-global-setup'], $env, $scratch);
+
+        $visual = [...$env, 'UI_AUDIT_MODE' => 'compare', 'UI_AUDIT_VIEWPORT' => 'desktop'];
+        $this->npm('visual-desktop', ['run', 'ui:test', '--', '--grep', '@visual', '--project=desktop'], $visual, $scratch);
+        $this->npm('visual-desktop', ['run', 'ui:verify-artifact'], $visual, $scratch);
+        if (! rename($scratch.'/ui-audit-output', $this->run.'/visual-desktop')) {
+            throw new RuntimeException('Unable to preserve visual audit evidence.');
+        }
+        $accessibility = [...$env, 'UI_AUDIT_MODE' => 'accessibility', 'UI_AUDIT_VIEWPORT' => 'desktop'];
+        $this->npm('accessibility-desktop', ['run', 'ui:test', '--', '--grep', '@accessibility', '--project=desktop'], $accessibility, $scratch);
+        $this->run('accessibility-desktop', ['node', 'tests/visual/scripts/verify-func13-accessibility.mjs'], $accessibility, $scratch);
+        if (! rename($scratch.'/ui-audit-output', $this->run.'/accessibility-desktop')) {
+            throw new RuntimeException('Unable to preserve accessibility audit evidence.');
+        }
+    }
+}
+
+function quickSelection(array $args): array
+{
+    $result = [];
+    $expectsFilter = false;
+    $excluded = array_map('strval', xmlReport(ROOT.'/phpunit.xml')->xpath('//exclude'));
+    foreach ($args as $arg) {
+        if ($expectsFilter) {
+            if ($arg === '' || str_starts_with($arg, '-')) {
+                throw new InvalidArgumentException('Provide a PHPUnit filter expression.');
+            }
+            $result[] = $arg;
+            $expectsFilter = false;
+        } elseif ($arg === '--filter' || preg_match('/^--filter(=.+)?$/', $arg)) {
+            $result[] = $arg;
+            $expectsFilter = $arg === '--filter';
+        } else {
+            $path = str_replace('\\', '/', $arg);
+            if (! preg_match('~^tests/(Unit|Feature)/[a-zA-Z0-9_./-]+Test\.php$~', $path)
+                || str_contains($path, '..') || in_array($path, $excluded, true)
+                || ! is_file(ROOT.'/'.$path) || ! str_starts_with(str_replace('\\', '/', realpath(ROOT.'/'.$path)), str_replace('\\', '/', realpath(ROOT)).'/tests/')) {
+                throw new InvalidArgumentException('Select an eligible PHPUnit test file or use --filter.');
+            }
+            $result[] = $path;
+        }
+    }
+    if ($expectsFilter) {
+        throw new InvalidArgumentException('Provide a PHPUnit filter expression.');
+    }
+
+    return $result;
+}
+
+if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') !== __FILE__) {
+    return;
+}
+
+try {
+    $mode = $argv[1] ?? '';
+    $args = array_slice($argv, 2);
+    if ($mode === 'checkout' && count($args) === 1) {
+        echo json_encode(materializeCandidate($args[0]), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n";
+        exit(0);
+    }
+    if ($mode === 'quick') {
+        $selection = quickSelection($args);
+        exit((new LocalChecks('quick'))->quick($selection));
+    }
+    if ($mode === 'full' && count($args) <= 1 && preg_match('/^--workers=([1-9]|1[0-6])$/', $args[0] ?? '--workers=4', $matches)) {
+        exit((new LocalChecks('full'))->full((int) $matches[1]));
+    }
+    throw new InvalidArgumentException('Usage: composer check:quick [--filter expression] [tests/...] or composer check:full [--workers=1..16]');
+} catch (Throwable $error) {
+    fwrite(STDERR, $error->getMessage().PHP_EOL);
+    exit(1);
+}

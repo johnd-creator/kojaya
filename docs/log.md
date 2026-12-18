@@ -1,5 +1,11 @@
 # KojayaPro & Kojayaku - Development Log
 
+## 2026-12-18 - Pemeriksaan lokal terisolasi
+
+- Perintah Composer quick dan full mencatat identitas sumber, hasil tiap tahap, serta kode keluar proses. Database pengujian memakai SQLite sementara atau cluster PostgreSQL privat.
+- Full memeriksa TypeScript, kesesuaian inventaris tes, dan coverage minimal 60 persen. Pemeriksaan backup memakai pencarian executable lintas platform.
+- Panduan WSL diperbarui. Status audit dependensi historis tidak lagi disajikan sebagai penghambat saat ini. Dua dependensi transitif minimatch diperbarui tanpa mengubah nama lockfile.
+
 ## 📅 Project Timeline
 
 **Project Start:** February 26, 2026

@@ -107,7 +107,7 @@ export async function auditAccessibility(
             && known.selector === selector);
 
         if (finding) {
-            const selectorCount = await page.locator(selector).count();
+            const selectorCount = await page.locator(finding.selector).count();
             expect(selectorCount, `Known accessibility selector must match exactly one node: ${finding.tracking_id}`)
                 .toBe(1);
             knownKeys.add(`${finding.tracking_id}:${finding.selector}`);

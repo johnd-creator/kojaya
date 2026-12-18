@@ -96,7 +96,7 @@ export async function captureScreen(
         runtime_report: runtimePath,
         accessibility_report: accessibilityPath,
         trace: null,
-        error: null,
+        error: null as string | null,
     } satisfies Record<string, unknown>;
 
     await writeFragment(fragmentPath, fragment);

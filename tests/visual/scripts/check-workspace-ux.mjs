@@ -55,6 +55,8 @@ const screens = {
   "Cooperative/Members/Index": "/cooperative/members",
   "Cooperative/Loans/Create": "/cooperative/loans/create",
   "Cooperative/Pos/Register": "/cooperative/pos",
+  "Cooperative/Pos/Shifts/Index": "/cooperative/pos/shifts",
+  "Cooperative/StoreCredit/Transfers": "/cooperative/store-credit-transfers",
   "Cooperative/Reports": "/cooperative/reports",
 };
 async function check(component, url, width) {
@@ -64,6 +66,7 @@ async function check(component, url, width) {
   const page = await ctx.newPage();
   page.setDefaultTimeout(4500);
   const errors = [];
+  const submissions = [];
   page.on("pageerror", (error) => errors.push(error.message));
   const props = {
     dashboard: {
@@ -214,11 +217,50 @@ async function check(component, url, width) {
     );
     if (width === 1440) props.auth.permissions.push("view_cooperative_report");
   }
+  if (component === "Cooperative/Pos/Shifts/Index") {
+    props.openShift = {
+      id: 42,
+      shift_no: "TEST-42",
+      shift_date: "2026-01-15",
+      opened_at: "2026-01-15T08:00:00+07:00",
+      opening_cash: "123000.00",
+    };
+    props.locations = [];
+    props.shifts = { data: [] };
+  }
+  if (component === "Cooperative/StoreCredit/Transfers") {
+    props.transfers = {
+      data: [
+        {
+          id: 42,
+          amount: 25000,
+          status: "pending",
+          status_label: "Menunggu",
+          created_at: "2026-01-15T08:00:00+07:00",
+          account: { member: { full_name: member.name } },
+        },
+      ],
+      links: [],
+    };
+  }
   const state = JSON.stringify({ component, url, version: null, props })
     .replaceAll("&", "&amp;")
     .replaceAll('"', "&quot;");
   await ctx.route("**/*", (r) => {
     const p = new URL(r.request().url()).pathname;
+    if (
+      r.request().method() === "POST" &&
+      [
+        "/cooperative/store-credit-transfers/42/process",
+        "/cooperative/pos/shifts/42/close",
+      ].includes(p)
+    ) {
+      submissions.push({ path: p, data: r.request().postDataJSON() });
+      return r.fulfill({
+        headers: { "X-Inertia": "true" },
+        json: { component, url, version: null, props },
+      });
+    }
     if (r.request().method() !== "GET") {
       errors.push("Unexpected submission " + p);
       return r.abort();
@@ -270,6 +312,34 @@ async function check(component, url, width) {
           ".png",
         animations: "disabled",
       });
+    }
+    if (component === "Cooperative/StoreCredit/Transfers") {
+      const approve = width === 1440;
+      await button(approve ? "Setujui" : "Tolak").click();
+      await expect
+        .poll(() => submissions)
+        .toEqual([
+          {
+            path: url + "/42/process",
+            data: approve
+              ? { decision: "approve" }
+              : { decision: "reject", rejection_reason: "" },
+          },
+        ]);
+    } else if (component === "Cooperative/Pos/Shifts/Index") {
+      await button("Tutup Shift").click();
+      await expect(page.getByLabel("Kas Dihitung")).toHaveValue("123000");
+      await button("Konfirmasi").click();
+      await expect
+        .poll(() => submissions)
+        .toEqual([
+          {
+            path: url + "/42/close",
+            data: { closing_cash: 123000, notes: "" },
+          },
+        ]);
+    } else {
+      assert.deepEqual(submissions, []);
     }
     if (component === "Dashboard") {
       await expect(

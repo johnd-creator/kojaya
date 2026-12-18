@@ -11,15 +11,12 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Services\Cooperative\LoanCalculatorService;
 use Database\Seeders\RolePermissionSeeder;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class CooperativeLoanFeatureTest extends TestCase
 {
-    use DatabaseMigrations;
-
     public function test_loan_requires_manager_review_then_pengurus_final_approval_before_disbursement(): void
     {
         $this->seed(RolePermissionSeeder::class);
@@ -308,7 +305,7 @@ class CooperativeLoanFeatureTest extends TestCase
 
         return CooperativeMember::query()->create([
             'organization_id' => $organization->id,
-            'member_no' => 'KOP-2026-'.fake()->unique()->numerify('#####'),
+            'member_no' => 'KOP-'.fake()->unique()->numerify('#####'),
             'name' => fake()->name(),
             'status' => 'ACTIVE',
             'joined_at' => '2026-05-01',

@@ -883,6 +883,17 @@ class OpenApiGenerator
             str_ends_with($uri, 'api/devices/push-token') => ['$ref' => '#/components/schemas/RegisterDeviceTokenRequest'],
             str_ends_with($uri, 'api/token/rotate') => ['$ref' => '#/components/schemas/RotateTokenRequest'],
             str_ends_with($uri, 'api/v1/member/onboarding/steps') => ['$ref' => '#/components/schemas/MemberOnboardingStepRequest'],
+            $uri === 'api/v1/member/loans' => [
+                'type' => 'object',
+                'required' => ['loan_type_id', 'principal_amount', 'term_months'],
+                'properties' => [
+                    'loan_type_id' => ['type' => 'integer', 'example' => 1],
+                    'principal_amount' => ['type' => 'number', 'minimum' => 1],
+                    'term_months' => ['type' => 'integer', 'minimum' => 1],
+                    'purpose' => ['type' => 'string', 'nullable' => true],
+                    'notes' => ['type' => 'string', 'nullable' => true],
+                ],
+            ],
             str_ends_with($uri, 'api/v1/pos/returns') => [
                 'type' => 'object',
                 'required' => ['pos_transaction_id', 'reason', 'items'],
@@ -944,6 +955,7 @@ class OpenApiGenerator
             $method === 'get' && $uri === 'api/v1/member/savings/ledger' => ['$ref' => '#/components/schemas/PaginatedResponse'],
             $method === 'get' && $uri === 'api/v1/member/dues/invoices' => ['$ref' => '#/components/schemas/PaginatedMemberInvoiceResponse'],
             $method === 'get' && $uri === 'api/v1/member/loans' => ['$ref' => '#/components/schemas/PaginatedLoanResponse'],
+            $method === 'post' && $uri === 'api/v1/member/loans' => ['$ref' => '#/components/schemas/LoanResponse'],
             $method === 'get' && in_array($uri, ['api/v1/member/payments', 'api/v1/member/notifications'], true) => ['$ref' => '#/components/schemas/PaginatedResourceResponse'],
             $method === 'get' && $uri === 'api/v1/member/store-account/summary' => ['$ref' => '#/components/schemas/MemberStoreAccountSummaryResponse'],
             $method === 'get' && $uri === 'api/v1/member/store-account/ledger' => ['$ref' => '#/components/schemas/PaginatedMemberStoreLedgerResponse'],
@@ -954,7 +966,7 @@ class OpenApiGenerator
     private function returnsCreatedResponse(string $method, string $uri): bool
     {
         return strtolower($method) === 'post'
-            && in_array($uri, ['api/v1/dues/payments', 'api/v1/dues/payments/batch'], true);
+            && in_array($uri, ['api/v1/dues/payments', 'api/v1/dues/payments/batch', 'api/v1/member/loans'], true);
     }
 
     /**

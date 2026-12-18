@@ -8,6 +8,7 @@ use App\Enums\CooperativeShuPeriodStatus;
 use App\Enums\InstallmentStatus;
 use App\Enums\LoanStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\ApplyMemberLoanRequest;
 use App\Http\Requests\Api\CreateMemberBillPaymentIntentRequest;
 use App\Http\Requests\Api\MarkMemberOnboardingStepRequest;
 use App\Http\Requests\Api\MemberPaymentProofRequest;
@@ -15,7 +16,6 @@ use App\Http\Requests\Api\MemberSupportTicketRequest;
 use App\Http\Requests\Api\StoreLoanRestructureRequest;
 use App\Http\Requests\Api\StoreMemberResignationRequest;
 use App\Http\Requests\Api\StoreSavingsWithdrawalRequest;
-use App\Http\Requests\Cooperative\ApplyLoanRequest;
 use App\Http\Requests\UpdateMemberPortalProfileRequest;
 use App\Http\Resources\LoanResource;
 use App\Http\Resources\LoanTypeResource;
@@ -544,7 +544,7 @@ class MemberSelfServiceController extends Controller
         )->response();
     }
 
-    public function applyLoan(ApplyLoanRequest $request, LoanServiceContract $loanService): JsonResponse
+    public function applyLoan(ApplyMemberLoanRequest $request, LoanServiceContract $loanService): JsonResponse
     {
         $member = $this->memberOrAbort($request);
 

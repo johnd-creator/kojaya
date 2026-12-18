@@ -15,6 +15,7 @@ use App\Models\LoanType;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Support\AuditContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -46,7 +47,7 @@ class LoanService implements LoanServiceContract
                 $loanType,
                 (float) $data['principal_amount'],
                 (int) $data['term_months'],
-                (string) $data['first_due_date'],
+                $data['first_due_date'] ?? null,
             );
 
             $loan = Loan::query()->create([
@@ -191,9 +192,28 @@ class LoanService implements LoanServiceContract
             if ($loan->status === LoanStatus::Approved) {
                 $this->periodLockService->assertUnlocked($loan->applied_at?->format('Y-m'));
 
+                $disbursedAt = CarbonImmutable::instance(now());
+                if ($loan->first_due_date === null) {
+                    $schedule = $this->calculator->buildSchedule(
+                        (float) $loan->principal_amount,
+                        $loan->term_months,
+                        round((float) $loan->total_interest_amount / $loan->term_months, 2),
+                        (float) $loan->admin_fee,
+                        $disbursedAt,
+                        startAfterDisbursement: true,
+                    );
+                    foreach ($schedule as $installment) {
+                        $loan->installments()->create([
+                            ...$installment,
+                            'status' => InstallmentStatus::Pending,
+                        ]);
+                    }
+                    $loan->first_due_date = $schedule[0]['due_date'];
+                }
+
                 $loan->forceFill([
                     'status' => LoanStatus::Active,
-                    'disbursed_at' => now(),
+                    'disbursed_at' => $disbursedAt,
                     'disbursed_by' => $actor?->id,
                     'reference_no' => $referenceNo ?: $loan->reference_no,
                 ])->save();
@@ -213,7 +233,7 @@ class LoanService implements LoanServiceContract
                         'credit' => 0,
                         'period' => $loan->applied_at?->format('Y-m'),
                         'description' => 'Pencairan pinjaman koperasi',
-                        'posted_at' => now()->toDateString(),
+                        'posted_at' => $disbursedAt->toDateString(),
                     ],
                 );
 

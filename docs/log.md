@@ -38,6 +38,12 @@
 - Kasir dapat memakai F2 untuk mencari produk, F4 untuk memilih anggota, dan F8 untuk menuju input tunai atau metode pembayaran. Laporan koperasi menyediakan CSV ringkasan dan akses ke laporan POS bagi pengguna berizin.
 - Setelah membangun frontend, jalankan `node tests/visual/scripts/check-workspace-ux.mjs` untuk memeriksa bundle dengan data sintetis. Gunakan `UX_BROWSER=chrome` jika memakai Chrome lokal.
 
+## 2026-12-18 - Jadwal pinjaman anggota dari tanggal pencairan
+
+- API anggota menerima pengajuan tanpa first_due_date, sesuai payload Kotlin. Bunga, tenor, pokok, dan biaya disimpan saat pengajuan.
+- Angsuran pertama jatuh tempo satu bulan kalender setelah pencairan. Bulan tanpa tanggal yang sesuai memakai hari terakhir, sedangkan angsuran berikutnya tetap mengacu tanggal pencairan.
+- Jadwal staf dan pinjaman lama dipertahankan. Pencairan ulang tidak menggandakan jadwal atau jurnal. Migrasi forward membuat first_due_date nullable.
+
 ## 2026-11-24 - Authorized ERP attachment downloads
 
 - Petty cash, reimbursement, leave and overtime downloads resolve from authenticated, organization-scoped records. New uploads use a private disk; authorized downloads can still read existing files. Project View reuses the existing authorized document route. Keep raw /storage blocked on the origin.

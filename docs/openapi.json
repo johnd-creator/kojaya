@@ -4141,16 +4141,6 @@
                     "Member"
                 ],
                 "responses": {
-                    "200": {
-                        "description": "Successful response",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/SuccessEnvelope"
-                                }
-                            }
-                        }
-                    },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
                     },
@@ -4162,6 +4152,16 @@
                     },
                     "429": {
                         "description": "Too many requests"
+                    },
+                    "201": {
+                        "description": "Successful response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoanResponse"
+                                }
+                            }
+                        }
                     }
                 },
                 "x-required-abilities": [
@@ -4172,7 +4172,34 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object"
+                                "type": "object",
+                                "required": [
+                                    "loan_type_id",
+                                    "principal_amount",
+                                    "term_months"
+                                ],
+                                "properties": {
+                                    "loan_type_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "principal_amount": {
+                                        "type": "number",
+                                        "minimum": 1
+                                    },
+                                    "term_months": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "purpose": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "notes": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                }
                             }
                         }
                     }

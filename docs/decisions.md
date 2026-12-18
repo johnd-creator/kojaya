@@ -1832,23 +1832,6 @@ no schema change. This is a coordinated sender/client rollout, not an assertion
 that unknown older clients understand the new payload. Actual device acceptance
 and environment provisioning remain release gates.
 
-### 2026-12-18 — Member loan schedules begin at disbursement
-
-The member API accepts loan applications without first_due_date, matching the
-native Kotlin request. It snapshots the principal, term, interest and fees at
-application time. Until disbursement, first_due_date is null and installments
-are empty.
-
-For these deferred loans, installment N is due N calendar months after the
-recorded disbursement date. A missing day uses the final day of the target
-month, preserving the original anchor for later months. Repeated disbursement
-does not create a second schedule or ledger entry. Existing schedules and the
-staff workflow retain their previously selected dates.
-
-A forward migration makes loans.first_due_date nullable. Rollback refuses to
-restore NOT NULL while deferred loans exist. Deployment must apply this
-migration before accepting applications that omit the date.
-
 ## ADR-DEPLOY-QA-001: Separate Fail-Closed QA Cutover
 
 **Status:** Accepted for implementation in RC-11-FIX-05B
@@ -1881,6 +1864,23 @@ The existing production `bin/deploy.sh` remains unchanged. QA deployment needs
 an explicit, current traffic-hold attestation and protected runtime file. The
 new source change creates a new release-candidate SHA; the prior rc.7 approval
 does not authorize a later candidate or any production deployment.
+
+### 2026-12-18 — Member loan schedules begin at disbursement
+
+The member API accepts loan applications without first_due_date, matching the
+native Kotlin request. It snapshots the principal, term, interest and fees at
+application time. Until disbursement, first_due_date is null and installments
+are empty.
+
+For these deferred loans, installment N is due N calendar months after the
+recorded disbursement date. A missing day uses the final day of the target
+month, preserving the original anchor for later months. Repeated disbursement
+does not create a second schedule or ledger entry. Existing schedules and the
+staff workflow retain their previously selected dates.
+
+A forward migration makes loans.first_due_date nullable. Rollback refuses to
+restore NOT NULL while deferred loans exist. Deployment must apply this
+migration before accepting applications that omit the date.
 
 ## 2026-10-24 — Native member receipt download
 

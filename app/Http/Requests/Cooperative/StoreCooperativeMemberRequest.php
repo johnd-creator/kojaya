@@ -57,7 +57,7 @@ class StoreCooperativeMemberRequest extends FormRequest
             'joined_at' => ['prohibited'],
             'jenis_anggota' => ['required', 'in:AB,ALB'],
             'jenis_kelamin' => ['required', 'in:L,P'],
-            'kategori' => ['required', 'in:IP,CDB,KOP'],
+            'kategori' => ['required', 'in:IP,CDB,KOP,IPS,GS'],
             'autodebet' => ['required', 'in:BNI,BRI,MANUAL'],
             'opening_saving_balance' => ['nullable', 'numeric', 'min:0'],
             'organization_id' => ['prohibited'],

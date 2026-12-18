@@ -139,9 +139,14 @@ test("ImportPreview renders exact large financial totals and boundary decimals i
     .replaceAll('"', "&quot;");
   const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">${(entry.css ?? []).map((file) => `<link rel="stylesheet" href="/build/${file}">`).join("")}</head><body><div id="app" data-page="${encoded}"></div><script type="module" src="/build/${entry.file}"></script></body></html>`;
 
-  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  const browser = await chromium.launch({
+    ...(process.env.CI ? {} : { channel: "chrome" }),
+    headless: true,
+  });
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const page = await browser.newPage({
+      viewport: { width: 1440, height: 900 },
+    });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => {
@@ -180,23 +185,60 @@ test("ImportPreview renders exact large financial totals and boundary decimals i
     await page.getByText("Ringkasan Saldo Awal", { exact: false }).waitFor();
 
     // Verify exact grand total rendering
-    const grandTotalElements = await page.getByText("Rp 99.999.999.999.999,99").all();
-    assert.ok(grandTotalElements.length >= 1, "Expected exact formatted grand total 'Rp 99.999.999.999.999,99' in DOM");
+    const grandTotalElements = await page
+      .getByText("Rp 99.999.999.999.999,99")
+      .all();
+    assert.ok(
+      grandTotalElements.length >= 1,
+      "Expected exact formatted grand total 'Rp 99.999.999.999.999,99' in DOM",
+    );
 
     // Verify corrupted IEEE-754 precision value does NOT appear in DOM
-    const corruptedElements = await page.getByText("99.999.999.999.999,98").all();
-    assert.equal(corruptedElements.length, 0, "Corrupted floating-point value ',98' must NOT exist in DOM");
+    const corruptedElements = await page
+      .getByText("99.999.999.999.999,98")
+      .all();
+    assert.equal(
+      corruptedElements.length,
+      0,
+      "Corrupted floating-point value ',98' must NOT exist in DOM",
+    );
 
     // Verify boundary decimal amounts
     const wajibTotal = await page.getByText("Rp 100.000,50").all();
-    assert.ok(wajibTotal.length >= 1, "Expected exact formatted wajib total 'Rp 100.000,50'");
+    assert.ok(
+      wajibTotal.length >= 1,
+      "Expected exact formatted wajib total 'Rp 100.000,50'",
+    );
 
     const sukarelaTotal = await page.getByText("Rp 0,30").all();
-    assert.ok(sukarelaTotal.length >= 1, "Expected exact formatted sukarela total 'Rp 0,30'");
+    assert.ok(
+      sukarelaTotal.length >= 1,
+      "Expected exact formatted sukarela total 'Rp 0,30'",
+    );
 
     const khususTotal = await page.getByText("Rp 0,10").all();
-    assert.ok(khususTotal.length >= 1, "Expected exact formatted khusus total 'Rp 0,10'");
+    assert.ok(
+      khususTotal.length >= 1,
+      "Expected exact formatted khusus total 'Rp 0,10'",
+    );
 
+    await page
+      .getByText("Panduan Format Header CSV (V1 & V2)", { exact: true })
+      .click();
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.ok(await page.getByText("KJY-001", { exact: false }).isVisible());
+      assert.ok(
+        await page
+          .getByText("Indonesia Power Services", { exact: false })
+          .isVisible(),
+      );
+      assert.ok(
+        await page
+          .getByText("PLN Generation Services", { exact: false })
+          .isVisible(),
+      );
+    }
     assert.deepEqual(errors, []);
     await page.close();
   } finally {

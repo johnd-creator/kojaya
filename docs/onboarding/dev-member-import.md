@@ -147,13 +147,13 @@ Tepat 12 kolom kanonikal dipetakan ke atribut model [`CooperativeMember`](file:/
 
 | Kolom Kanonikal CSV | Atribut Database | Catatan Pemetaan |
 | :--- | :--- | :--- |
-| `member_number` | `no_anggota`, `member_no` | Nilai input dipertahankan persis; jika kosong, di-generate otomatis (`KOP-###`). Disinkronkan ke kedua kolom. |
+| `member_number` | `no_anggota`, `member_no` | Nomor berawalan `KOP-###` atau `KJY-###` dipertahankan setelah normalisasi; jika kosong, di-generate otomatis (`KOP-###`). Disinkronkan ke kedua kolom. |
 | `full_name` | `name`, `nama_anggota` | Maksimal 100 karakter kanonikal. Disimpan identik di kedua kolom. |
 | `email` | `email` | Alamat email ter-normalisasi huruf kecil. |
 | `phone_number` | `phone`, `no_telp` | Nomor telepon format nasional / E.164. Disinkronkan ke kedua kolom. |
 | `identity_number` | `identity_number` | NIK 16 digit. Mutator model otomatis mengenkripsi ke `identity_number_enc` dan membuat blind index `identity_number_bidx`. |
 | `gender` | `jenis_kelamin` | Karakter `L` atau `P`. |
-| `company_code` | `kategori` | Kode perusahaan sponsor (`IP`, `CDB`, atau `KOP`). |
+| `company_code` | `kategori` | Kode perusahaan sponsor (`IP`, `CDB`, `KOP`, `IPS`, atau `GS`). |
 | `employee_number` | `employee_id` | **HANYA ID PEGAWAI TER-RESOLVE**. NIP mentah tidak pernah disimpan langsung; jika kosong disimpan `null`. NIP tak ter-resolve menolak seluruh batch. |
 | `address` | `address` | Alamat domisili lengkap. |
 | `membership_type` | `jenis_anggota` | Tipe keanggotaan (`AB` atau `ALB`). |
@@ -280,3 +280,5 @@ npm run build
 # 9. Memverifikasi integritas cakupan UI Audit
 php artisan --env=playwright ui-audit:coverage --no-interaction
 ```
+
+Kode perusahaan IPS berarti Indonesia Power Services, sedangkan GS berarti PLN Generation Services. Awalan nomor anggota tidak menentukan perusahaan. Nomor otomatis tetap menggunakan urutan KOP-###, sehingga KOP-001 dan KJY-001 dapat dimiliki anggota yang berbeda.

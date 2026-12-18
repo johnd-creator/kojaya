@@ -677,7 +677,8 @@ const executionError = computed(() => {
               </div>
               <ul class="grid gap-1 pl-4 list-disc sm:grid-cols-2">
                 <li>
-                  <code>member_number</code>: Nomor anggota (opsional, jika kosong akan di-generate saat impor).
+                  <code>member_number</code> berisi nomor KOP-001 atau KJY-001.
+                  Jika kosong, nomor KOP- akan dibuat otomatis saat impor.
                 </li>
                 <li>
                   <code>full_name</code>: Nama lengkap (wajib, maksimal 100 karakter).
@@ -691,7 +692,8 @@ const executionError = computed(() => {
                 </li>
                 <li><code>gender</code>: Jenis kelamin L atau P (wajib).</li>
                 <li>
-                  <code>company_code</code>: Kode perusahaan IP, CDB, atau KOP (wajib).
+                  <code>company_code</code> wajib diisi IP, CDB, KOP, IPS
+                  (Indonesia Power Services), atau GS (PLN Generation Services).
                 </li>
                 <li>
                   <code>employee_number</code>: NIP karyawan (opsional; wajib terdaftar di unit organisasi jika diisi).

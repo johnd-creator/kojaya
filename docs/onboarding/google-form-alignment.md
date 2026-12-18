@@ -76,7 +76,7 @@ Google Form mengumpulkan tepat **8 field data** dari pelamar:
 3. phone_number     (Nomor WhatsApp / Handphone Aktif)
 4. identity_number  (Nomor Induk Kependudukan 16 Digit)
 5. gender           (Jenis Kelamin: Laki-laki / Perempuan)
-6. company_code     (Perusahaan / Unit Kerja: IP / CDB / KOP)
+6. company_code     (Perusahaan / Unit Kerja: IP / CDB / KOP / IPS / GS)
 7. address          (Alamat Domisili Lengkap)
 8. employee_number  (Nomor Induk Pegawai jika memiliki NIP)
 ```
@@ -177,18 +177,24 @@ Berikut adalah spesifikasi implementasi detail untuk setiap pertanyaan pada Goog
   1. `PT Indonesia Power (IP)`
   2. `PT Cogindo DayaBersama (CDB)`
   3. `Koperasi Kojaya (KOP) — Mitra / Anggota Luar Biasa`
+  4. `Indonesia Power Services (IPS)`
+  5. `PLN Generation Services (GS)`
 - **Allowed Values & Mapping**:
+  - `Indonesia Power Services (IPS)` &rarr; canonical `IPS`
+  - `PLN Generation Services (GS)` &rarr; canonical `GS`
   - `PT Indonesia Power (IP)` &rarr; canonical `IP`
   - `PT Cogindo DayaBersama (CDB)` &rarr; canonical `CDB`
   - `Koperasi Kojaya (KOP) — Mitra / Anggota Luar Biasa` &rarr; canonical `KOP`
 - **Aturan Tegas Nama Perusahaan (`company_name`)**:
   - `company_name` **TIDAK DIMINTA** dan **DILARANG** dibuatkan pertanyaan terpisah pada formulir.
   - Sesuai keputusan kontrak kanonikal yang telah dibekukan, `company_name` adalah **`DERIVED_REFERENCE` tunggal** yang diturunkan secara deterministik dari `company_code`:
+    - `IPS` &rarr; `"Indonesia Power Services"`
+    - `GS` &rarr; `"PLN Generation Services"`
     - `IP` &rarr; `"PT Indonesia Power"`
     - `CDB` &rarr; `"PT Cogindo DayaBersama"`
     - `KOP` &rarr; `"Koperasi Kojaya"`
 - **Privacy Sensitivity**: Organizational Reference.
-- **Destination / Downstream Mapping**: Dipetakan ke `cooperative_members.kategori` (`IP`, `CDB`, atau `KOP`).
+- **Destination / Downstream Mapping**: Dipetakan ke `cooperative_members.kategori` (`IP`, `CDB`, `KOP`, `IPS`, atau `GS`).
 - **Error / Help Wording**: `"Silakan pilih perusahaan/unit kerja asal Anda."`
 
 ### 5.7 Pertanyaan 7 — Alamat Domisili Lengkap
@@ -248,7 +254,7 @@ Tabel rangkuman seluruh field pendaftaran yang dikumpulkan melalui Google Form:
 | 3 | `phone_number` | Nomor WhatsApp / Handphone Aktif | Short Answer | **WAJIB** | Kanal komunikasi dan notifikasi resmi operasional. |
 | 4 | `identity_number` | Nomor Induk Kependudukan (NIK 16 Digit) | Short Answer | **WAJIB** | Syarat mutlak verifikasi keabsahan warga negara & anti-duplikasi akun. |
 | 5 | `gender` | Jenis Kelamin | Dropdown / Multiple Choice | **WAJIB** | Atribut demografi resmi profil anggota koperasi. |
-| 6 | `company_code` | Perusahaan / Unit Kerja Asal | Dropdown | **WAJIB** | Penentu kategori keanggotaan (`IP`, `CDB`, `KOP`) dan pemetaan hak suara. |
+| 6 | `company_code` | Perusahaan / Unit Kerja Asal | Dropdown | **WAJIB** | Penentu kategori keanggotaan (`IP`, `CDB`, `KOP`, `IPS`, `GS`) dan pemetaan hak suara. |
 | 7 | `address` | Alamat Domisili Lengkap | Paragraph | **WAJIB** | Kebutuhan hukum domisili korespondensi perkoperasian. |
 | 8 | `employee_number`| Nomor Induk Pegawai (NIP) | Short Answer | *OPSIONAL* | Masukan referensi untuk pencocokan ke master `employees` (bagi yang memiliki NIP terdaftar). |
 
@@ -414,7 +420,7 @@ Tabel berikut menunjukkan korespondensi presisi antara respons Google Form denga
 | 4 | `phone_number` | **Google Form** | Pertanyaan 3 (`Nomor WhatsApp`) | Nilai input pelamar (format standar `08...`). |
 | 5 | `identity_number` | **Google Form** | Pertanyaan 4 (`NIK 16 Digit`) | Nilai input pelamar (wajib string 16 digit). |
 | 6 | `gender` | **Google Form** | Pertanyaan 5 (`Jenis Kelamin`) | Hasil mapping controlled choice (`L` / `P`). |
-| 7 | `company_code` | **Google Form** | Pertanyaan 6 (`Perusahaan Asal`) | Hasil mapping controlled choice (`IP` / `CDB` / `KOP`). |
+| 7 | `company_code` | **Google Form** | Pertanyaan 6 (`Perusahaan Asal`) | Hasil mapping controlled choice (`IP` / `CDB` / `KOP` / `IPS` / `GS`). |
 | 8 | `employee_number` | **Google Form** | Pertanyaan 8 (`Nomor Induk Pegawai`)| Nilai input pelamar (Opsional; kosong jika tidak memiliki NIP). |
 | 9 | `address` | **Google Form** | Pertanyaan 7 (`Alamat Domisili`) | Nilai input pelamar. |
 | 10 | `membership_type` | Admin Enrichment | *(Tidak ada di Form)* | Diisi Admin Koperasi (Default `'AB'`, `'ALB'` untuk mitra). |

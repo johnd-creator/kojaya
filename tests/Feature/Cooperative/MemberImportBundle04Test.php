@@ -604,8 +604,12 @@ class MemberImportBundle04Test extends TestCase
 
         $this->assertTrue($result->headerValid);
         $this->assertTrue($result->valid);
-        $this->assertSame(4, $result->totalRows);
+        $this->assertSame(6, $result->totalRows);
         $this->assertSame(0, $result->invalidRows);
+        $this->assertSame('KJY-001', $result->rows[4]->normalizedData['member_number']);
+        $this->assertSame('IPS', $result->rows[4]->normalizedData['company_code']);
+        $this->assertSame('KJY-002', $result->rows[5]->normalizedData['member_number']);
+        $this->assertSame('GS', $result->rows[5]->normalizedData['company_code']);
     }
 
     public function test_batch_level_error_blocks_preview_valid_when_rows_are_valid(): void

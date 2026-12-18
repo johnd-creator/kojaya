@@ -1,5 +1,10 @@
 # KojayaPro & Kojayaku - Development Log
 
+## 2026-12-18 - Nomor dan perusahaan anggota pada impor
+
+- Impor menerima nomor KOP- dan KJY- dengan sedikitnya tiga digit. Nomor kosong tetap menggunakan urutan otomatis KOP-.
+- Kategori IPS (Indonesia Power Services) dan GS (PLN Generation Services) tersedia pada impor, tambah/edit anggota, tampilan detail, dan ekspor. Template CSV serta panduan diselaraskan.
+
 ## 2026-12-18 - Pemeriksaan lokal terisolasi
 
 - Perintah Composer quick dan full mencatat identitas sumber, hasil tiap tahap, serta kode keluar proses. Database pengujian memakai SQLite sementara atau cluster PostgreSQL privat.

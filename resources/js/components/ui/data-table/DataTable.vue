@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import type { PaginationMeta } from "@/types/pagination";
-import { computed } from "vue";
 import { Link } from "@inertiajs/vue3";
 import { ArrowUpDown, ArrowUp, ArrowDown, Search } from "lucide-vue-next";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import Skeleton from "@/components/ui/skeleton/Skeleton.vue";
+import { computed, ref } from "vue";
 import EmptyState from "@/components/EmptyState.vue";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import Skeleton from "@/components/ui/skeleton/Skeleton.vue";
 import StatusBadge from "@/components/ui/status-badge/StatusBadge.vue";
+import type { PaginationMeta } from "@/types/pagination";
 
 interface Column {
   header: string;
@@ -162,16 +162,70 @@ const sortIcon = (col: Column) => {
   if (props.sortField !== sortKey) return ArrowUpDown;
   return props.sortDirection === "asc" ? ArrowUp : ArrowDown;
 };
+const dense = ref(props.compact);
+const excluded = ref<string[]>([]);
+const optionalColumns = computed(() =>
+  props.columns
+    .slice(1)
+    .filter(
+      (col) =>
+        col.header &&
+        !["actions", "action"].includes(col.slot ?? col.key ?? "") &&
+        !/^(aksi|tindakan)$/i.test(col.header),
+    ),
+);
+const shownColumns = computed(() =>
+  props.columns.filter(
+    (col) =>
+      !optionalColumns.value.includes(col) ||
+      !excluded.value.includes(col.header),
+  ),
+);
 </script>
 
 <template>
   <div class="min-w-0 space-y-4">
+    <details v-if="columns.length >= 5" class="text-sm">
+      <summary class="w-fit cursor-pointer py-2 font-medium">
+        Tampilan tabel · {{ shownColumns.length }} kolom
+      </summary>
+      <div class="flex flex-wrap gap-4 rounded-lg border p-3">
+        <label class="flex items-center gap-2"
+          ><input type="checkbox" v-model="dense" />Baris rapat</label
+        >
+        <label
+          v-for="col in optionalColumns"
+          :key="col.header"
+          class="flex items-center gap-2"
+          ><input
+            type="checkbox"
+            :checked="!excluded.includes(col.header)"
+            @change="
+              excluded = excluded.includes(col.header)
+                ? excluded.filter((h) => h !== col.header)
+                : [...excluded, col.header]
+            "
+          />{{ col.header }}</label
+        >
+        <button
+          type="button"
+          class="underline"
+          @click="
+            excluded = [];
+            dense = compact;
+          "
+        >
+          Atur ulang
+        </button>
+      </div>
+    </details>
     <div v-if="searchable" class="flex items-center justify-between">
       <div class="relative w-full max-w-sm">
         <Search class="absolute left-2.5 top-2.5 h-4 w-4 text-zinc-500" />
         <Input
           type="search"
           :placeholder="searchPlaceholder"
+          :aria-label="searchPlaceholder"
           class="pl-9 bg-white dark:bg-zinc-900"
           @input="onSearch"
         />
@@ -185,27 +239,27 @@ const sortIcon = (col: Column) => {
       class="min-w-0 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
     >
       <div
-        class="min-w-0 max-w-full overflow-x-auto overscroll-x-contain"
+        class="min-w-0 max-w-full max-h-[70dvh] overflow-auto overscroll-x-contain"
         role="region"
         :aria-label="`${tableLabel}, geser untuk melihat kolom lainnya`"
         tabindex="0"
       >
         <table
           :aria-label="tableLabel"
-          :class="['w-full border-collapse text-left', tableClass]"
+          :class="['w-full border-collapse text-left tabular-nums', tableClass]"
           role="table"
         >
           <colgroup>
             <col v-if="selectable" style="width: 2.5rem" />
             <col
-              v-for="(col, index) in columns"
+              v-for="(col, index) in shownColumns"
               :key="index"
               :style="col.width ? { width: col.width } : undefined"
             />
           </colgroup>
           <thead class="sticky top-0 z-10">
             <tr
-              class="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/50"
+              class="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900"
             >
               <th
                 v-if="selectable"
@@ -222,7 +276,7 @@ const sortIcon = (col: Column) => {
                 />
               </th>
               <th
-                v-for="(col, index) in columns"
+                v-for="(col, index) in shownColumns"
                 :key="index"
                 :class="[
                   compact ? 'px-3 py-3 text-xs' : 'px-6 py-4 text-sm',
@@ -251,7 +305,10 @@ const sortIcon = (col: Column) => {
           </thead>
           <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800">
             <tr v-if="loading" aria-live="polite">
-              <td :colspan="columns.length + (selectable ? 1 : 0)" class="p-0">
+              <td
+                :colspan="shownColumns.length + (selectable ? 1 : 0)"
+                class="p-0"
+              >
                 <span class="sr-only">Memuat data tabel.</span>
                 <div class="space-y-3 p-4">
                   <div
@@ -259,11 +316,11 @@ const sortIcon = (col: Column) => {
                     :key="row"
                     class="grid gap-3"
                     :style="{
-                      gridTemplateColumns: `repeat(${columns.length + (selectable ? 1 : 0)}, minmax(0, 1fr))`,
+                      gridTemplateColumns: `repeat(${shownColumns.length + (selectable ? 1 : 0)}, minmax(0, 1fr))`,
                     }"
                   >
                     <Skeleton
-                      v-for="col in columns"
+                      v-for="col in shownColumns"
                       :key="col.key ?? col.header"
                       class="h-5 rounded-md"
                     />
@@ -274,7 +331,7 @@ const sortIcon = (col: Column) => {
 
             <tr v-else-if="tableData.length === 0">
               <td
-                :colspan="columns.length + (selectable ? 1 : 0)"
+                :colspan="shownColumns.length + (selectable ? 1 : 0)"
                 class="py-12 text-center text-zinc-500"
               >
                 <EmptyState :icon="emptyIcon" :description="emptyMessage" />
@@ -295,7 +352,7 @@ const sortIcon = (col: Column) => {
             >
               <td
                 v-if="selectable"
-                :class="compact ? 'px-3 py-3' : 'px-4 py-4'"
+                :class="dense ? 'px-3 py-2' : 'px-4 py-4'"
                 @click.stop
               >
                 <input
@@ -317,10 +374,10 @@ const sortIcon = (col: Column) => {
                 />
               </td>
               <td
-                v-for="(col, colIndex) in columns"
+                v-for="(col, colIndex) in shownColumns"
                 :key="colIndex"
                 :class="[
-                  compact ? 'px-3 py-3' : 'px-6 py-4',
+                  dense ? 'px-3 py-2' : 'px-6 py-4',
                   compact ? 'min-w-0 max-w-0 overflow-hidden' : '',
                   compact
                     ? 'text-xs text-zinc-600 dark:text-zinc-400'
@@ -360,7 +417,7 @@ const sortIcon = (col: Column) => {
 
       <div
         v-if="paginationData && paginationData.last_page > 1"
-        class="border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50 px-6 py-4 flex items-center justify-between"
+        class="border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900 px-6 py-4 flex items-center justify-between"
       >
         <p class="text-sm text-zinc-500">
           Menampilkan

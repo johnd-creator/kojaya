@@ -3,6 +3,7 @@ import { Head, Link, router, useForm } from "@inertiajs/vue3";
 import { Search, Wallet, ArrowRight, Plus, ChevronDown } from "lucide-vue-next";
 import { ref } from "vue";
 import WorkspaceHeader from "@/components/dashboard/WorkspaceHeader.vue";
+import WorkspacePagination from "@/components/dashboard/WorkspacePagination.vue";
 import WorkspaceSummary from "@/components/dashboard/WorkspaceSummary.vue";
 import PageContainer from "@/components/PageContainer.vue";
 import { Badge } from "@/components/ui/badge";
@@ -83,6 +84,11 @@ const openForm = useForm({
   reason: "",
 });
 function submitOpenAccount(): void {
+  if (!openForm.cooperative_member_id) {
+    openForm.setError("cooperative_member_id", "Silakan pilih anggota terlebih dahulu.");
+    return;
+  }
+  openForm.clearErrors("cooperative_member_id");
   openForm.post(store().url, {
     preserveScroll: true,
     onSuccess: () => {
@@ -351,24 +357,10 @@ function submitOpenAccount(): void {
           </table>
         </CardContent>
       </Card>
-      <div
-        v-if="accounts.meta.last_page > 1"
-        class="flex flex-wrap items-center justify-center gap-2 py-2"
-      >
-        <Link
-          v-for="(link, i) in accounts.meta.links"
-          :key="i"
-          :as="link.url ? 'a' : 'span'"
-          :aria-disabled="!link.url"
-          :href="link.url || '#'"
-          :class="[
-            'rounded px-3 py-1 text-sm',
-            link.active ? 'bg-emerald-700 text-white' : 'hover:bg-zinc-100',
-            !link.url && 'pointer-events-none text-zinc-500',
-          ]"
-          v-html="link.label"
-        />
-      </div>
+      <WorkspacePagination
+        :pagination="accounts.meta"
+        label="Halaman akun saldo toko"
+      />
     </PageContainer>
   </AppLayout>
 </template>

@@ -35,6 +35,7 @@ class CooperativeReportController extends Controller
 
         return Inertia::render('Cooperative/Reports', [
             'summary' => Inertia::defer(fn (): array => $this->summaryData($user), 'summary'),
+            'history' => Inertia::defer(fn (): array => $this->reportHistory($user), 'summary'),
         ]);
     }
 
@@ -138,6 +139,58 @@ class CooperativeReportController extends Controller
         return response()->json([
             'data' => $service->agingReport($user, $asOf),
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function reportHistory(User $actor): array
+    {
+        $today = today();
+        $start = $today->copy()->subDays(59);
+        $sales = $this->scopeService->scopeVisibleTo(PosTransaction::query(), $actor)
+            ->where('status', 'COMPLETED')
+            ->whereBetween('sold_at', [$start, $today->copy()->endOfDay()])
+            ->selectRaw('date(sold_at) as day, sum(total_amount) as revenue')
+            ->groupByRaw('date(sold_at)')->toBase()->get()->keyBy('day');
+        $savings = $this->scopeService->scopeVisibleTo(CooperativeLedgerEntry::query(), $actor)
+            ->where('ledger_scope', 'SAVINGS')
+            ->whereBetween('posted_at', [$start, $today->copy()->endOfDay()])
+            ->selectRaw('date(posted_at) as day, sum(credit) as deposits, sum(debit) as withdrawals')
+            ->groupByRaw('date(posted_at)')->toBase()->get()->keyBy('day');
+        $days = [];
+        for ($offset = 0; $offset < 60; $offset++) {
+            $day = $start->copy()->addDays($offset)->toDateString();
+            $days[] = [
+                'day' => $day,
+                'revenue' => (string) ($sales[$day]->revenue ?? 0),
+                'deposits' => (string) ($savings[$day]->deposits ?? 0),
+                'withdrawals' => (string) ($savings[$day]->withdrawals ?? 0),
+            ];
+        }
+
+        $aging = $this->scopeService->scopeVisibleTo(CooperativeDuesInvoice::query(), $actor)
+            ->whereIn('status', ['UNPAID', 'PARTIAL'])
+            ->where('due_date', '<', $today->toDateString())
+            ->whereRaw('amount > coalesce(paid_amount, 0)')
+            ->selectRaw('case when due_date >= ? then 1 when due_date >= ? then 2 else 3 end as bucket, sum(amount - coalesce(paid_amount, 0)) as balance', [
+                $today->copy()->subDays(30)->toDateString(),
+                $today->copy()->subDays(60)->toDateString(),
+            ])->groupBy('bucket')->toBase()->get()->keyBy('bucket');
+
+        $shu = $this->scopeService->visibilityFor($actor)->global
+            ? CooperativeShuPeriod::query()
+                ->whereIn('status', [CooperativeShuPeriodStatus::Closed->value, CooperativeShuPeriodStatus::ClosedRevised->value])
+                ->latest('year')->limit(5)->get()
+                ->map(fn ($period): array => ['year' => $period->year, 'total' => $period->cooperative_pool + $period->pos_profit_pool])
+            : [];
+
+        return [
+            'generated_at' => now()->toIso8601String(),
+            'days' => $days,
+            'aging' => array_map(fn (int $bucket): string => (string) ($aging[$bucket]->balance ?? 0), [1, 2, 3]),
+            'shu' => $shu,
+        ];
     }
 
     /**

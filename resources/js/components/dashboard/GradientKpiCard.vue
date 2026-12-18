@@ -3,7 +3,6 @@ import { Link } from "@inertiajs/vue3";
 import { ArrowRight } from "lucide-vue-next";
 import { computed } from "vue";
 import type { Component } from "vue";
-import { cn } from "@/lib/utils";
 import Sparkline from "./Sparkline.vue";
 import TrendBadge from "./TrendBadge.vue";
 
@@ -80,7 +79,7 @@ const toneClass = computed(() => {
     prefetch
     :aria-label="`Buka modul ${label}`"
     :class="[
-      'group relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-zinc-200/80 bg-white/95 p-5 shadow-sm shadow-zinc-950/5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-zinc-950/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-zinc-800/80 dark:bg-zinc-900/80 dark:focus-visible:ring-offset-zinc-950',
+      'group relative isolate flex min-w-0 flex-col gap-2 sm:gap-4 overflow-hidden rounded-2xl border border-zinc-200/80 bg-white/95 p-3 sm:p-5 shadow-sm shadow-zinc-950/5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-zinc-950/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-zinc-800/80 dark:bg-zinc-900/80 dark:focus-visible:ring-offset-zinc-950',
       'before:pointer-events-none before:absolute before:inset-0 before:opacity-0 before:transition-opacity before:duration-300 group-hover:before:opacity-100',
       toneClass.glow,
       toneClass.ring,
@@ -90,19 +89,19 @@ const toneClass = computed(() => {
       :class="['absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 transition-transform duration-300 group-hover:scale-x-100', toneClass.accent]"
     />
     <div class="flex items-start justify-between gap-3">
-      <div class="space-y-1.5">
+      <div class="min-w-0 space-y-1.5">
         <p class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
           {{ label }}
         </p>
         <p
-          class="text-2xl font-bold tabular-nums tracking-tight text-zinc-950 sm:text-[1.7rem] dark:text-white"
+          class="text-lg [overflow-wrap:anywhere] font-bold tabular-nums tracking-tight text-zinc-950 sm:text-[1.7rem] dark:text-white"
         >
           {{ value }}
         </p>
       </div>
       <span
         :class="[
-          'inline-flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset transition-transform duration-300 group-hover:scale-110',
+          'hidden sm:inline-flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset transition-transform duration-300 group-hover:scale-110',
           toneClass.icon,
         ]"
       >
@@ -117,7 +116,7 @@ const toneClass = computed(() => {
     <div class="flex items-center justify-between gap-2">
       <p
         v-if="meta"
-        class="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400"
+        class="hidden sm:block text-xs leading-relaxed text-zinc-500 dark:text-zinc-400"
       >
         {{ meta }}
       </p>

@@ -68,7 +68,7 @@ defineProps<Props>();
     <DropdownMenuItem :as-child="true">
       <Link class="block w-full cursor-pointer" :href="edit()" prefetch>
         <Settings class="mr-2 h-4 w-4" />
-        Settings
+        Pengaturan
       </Link>
     </DropdownMenuItem>
   </DropdownMenuGroup>
@@ -77,7 +77,7 @@ defineProps<Props>();
     <DropdownMenuSub>
       <DropdownMenuSubTrigger class="w-full cursor-pointer">
         <Building class="mr-2 h-4 w-4" />
-        <span>{{ activeOrg ? activeOrg.name : "Switch Branch" }}</span>
+        <span>{{ activeOrg ? activeOrg.name : "Pilih cabang" }}</span>
       </DropdownMenuSubTrigger>
       <DropdownMenuPortal>
         <DropdownMenuSubContent class="w-56">
@@ -85,7 +85,7 @@ defineProps<Props>();
             class="cursor-pointer"
             @click="switchOrganization(null)"
           >
-            <span>All Branches (Consolidated)</span>
+            <span>Semua cabang (konsolidasi)</span>
             <Check v-if="!activeOrg" class="ml-auto h-4 w-4" />
           </DropdownMenuItem>
           <DropdownMenuSeparator />
@@ -115,6 +115,6 @@ defineProps<Props>();
     @select="logOut"
   >
     <LogOut class="mr-2 h-4 w-4" />
-    Log out
+    Keluar
   </DropdownMenuItem>
 </template>

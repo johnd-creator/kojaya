@@ -5,6 +5,6 @@ export class ProfilePage {
 
     public async goto(): Promise<void> {
         await this.page.goto("/settings/profile");
-        await expect(this.page.getByRole("heading", { name: "Profile information", exact: true })).toBeVisible();
+        await expect(this.page.getByRole("heading", { name: "Informasi profil", exact: true })).toBeVisible();
     }
 }

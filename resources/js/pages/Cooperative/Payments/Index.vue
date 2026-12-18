@@ -37,7 +37,11 @@ import {
   contributionAmountHelper,
   isFixedContributionCode,
 } from "@/lib/contribution-payment";
-import { formatCurrency, formatDate } from "@/lib/formatters";
+import {
+  formatCurrency,
+  formatCurrencyTotal,
+  formatDate,
+} from "@/lib/formatters";
 import {
   isPendingPayment,
   reconcilePaymentSelection,
@@ -163,7 +167,7 @@ const paymentStatusLabel = (status: string): string => {
 const paymentStatusTableLabel = (status: string): string => {
   switch (status) {
     case "PENDING":
-      return "Pending";
+      return "Menunggu";
     case "APPROVED":
       return "Disetujui";
     case "REJECTED":
@@ -263,10 +267,16 @@ const submit = () =>
     },
   });
 
+const approvalCandidate = ref<PaymentRow | null>(null);
 const approvingPaymentId = ref<number | null>(null);
 const selectedPayments = ref<PaymentRow[]>([]);
+const bulkProcessing = ref(false);
+const filtersExpanded = ref(false);
 const showBulkConfirm = ref(false);
-const pendingBulkAction = ref<{ action: string; selected: any[] } | null>(null);
+const pendingBulkAction = ref<{
+  action: string;
+  selected: PaymentRow[];
+} | null>(null);
 
 const sortField = ref<string>(props.filters?.sort_field ?? "");
 const sortDirection = ref<"asc" | "desc">(
@@ -302,6 +312,9 @@ const togglePaymentSelection = (payment: PaymentRow): void => {
 };
 
 watch(paymentRows, () => {
+  approvalCandidate.value = null;
+  showBulkConfirm.value = false;
+  pendingBulkAction.value = null;
   selectedPayments.value = reconcilePaymentSelection(
     selectedPayments.value,
     paymentRows.value,
@@ -351,7 +364,7 @@ const handleSort = (field: string, dir: "asc" | "desc") => {
   );
 };
 
-const handleBulkAction = (action: string, selected: any[]) => {
+const handleBulkAction = (action: string, selected: PaymentRow[]) => {
   const eligiblePayments = selected.filter(isPaymentSelectable);
   if (eligiblePayments.length === 0) return;
 
@@ -360,15 +373,25 @@ const handleBulkAction = (action: string, selected: any[]) => {
 };
 
 const confirmBulkAction = () => {
-  if (!pendingBulkAction.value) return;
+  if (
+    !pendingBulkAction.value ||
+    bulkProcessing.value ||
+    approvingPaymentId.value !== null
+  )
+    return;
   const { action, selected } = pendingBulkAction.value;
 
   if (action === "approve") {
     const ids = selected.filter(isPaymentSelectable).map((p) => p.id);
+    if (!ids.length) return;
+    bulkProcessing.value = true;
     router.post(
       bulkApprove().url,
       { ids },
       {
+        onFinish: () => {
+          bulkProcessing.value = false;
+        },
         preserveScroll: true,
         onSuccess: () => {
           selectedPayments.value = [];
@@ -388,7 +411,15 @@ const confirmBulkAction = () => {
   }
 };
 
-const approvePayment = (payment: { id: number }) => {
+const approvePayment = () => {
+  const payment = approvalCandidate.value;
+  if (
+    !payment ||
+    !isPaymentSelectable(payment) ||
+    approvingPaymentId.value !== null ||
+    bulkProcessing.value
+  )
+    return;
   paymentActionError.value = "";
   approvingPaymentId.value = payment.id;
 
@@ -402,6 +433,7 @@ const approvePayment = (payment: { id: number }) => {
       },
       onFinish: () => {
         approvingPaymentId.value = null;
+        approvalCandidate.value = null;
       },
       onError: (errors) => {
         paymentActionError.value =
@@ -764,8 +796,20 @@ const columns = computed(() => [
               >
                 {{ paymentActionError }}
               </p>
+              <button
+                type="button"
+                class="mx-4 min-h-11 text-sm font-medium text-emerald-800 sm:hidden dark:text-emerald-300"
+                aria-controls="payment-filters"
+                :aria-expanded="filtersExpanded"
+                @click="filtersExpanded = !filtersExpanded"
+              >
+                {{ filtersExpanded ? "Tutup filter" : "Cari dan filter" }} ·
+                {{ filterStatus ? paymentStatusLabel(filterStatus) : "Semua" }}
+              </button>
               <form
-                class="grid min-w-0 gap-3 border-b border-zinc-200/70 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(11rem,1.5fr)_minmax(9rem,1fr)_minmax(9rem,1fr)_minmax(9rem,1fr)_auto] dark:border-zinc-800/70"
+                id="payment-filters"
+                :class="filtersExpanded ? 'grid' : 'hidden sm:grid'"
+                class="min-w-0 gap-3 border-b border-zinc-200/70 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(11rem,1.5fr)_minmax(9rem,1fr)_minmax(9rem,1fr)_minmax(9rem,1fr)_auto] dark:border-zinc-800/70"
                 @submit.prevent="applyFilters"
               >
                 <div class="space-y-1.5 sm:col-span-2 xl:col-span-1">
@@ -814,7 +858,7 @@ const columns = computed(() => [
                 <div class="flex items-end gap-2 sm:col-span-2 xl:col-span-1">
                   <Button type="submit">Terapkan filter</Button>
                   <Button type="button" variant="outline" @click="resetFilters">
-                    Reset
+                    Atur ulang
                   </Button>
                 </div>
               </form>
@@ -824,7 +868,7 @@ const columns = computed(() => [
                   canApprovePayments
                     ? [
                         {
-                          label: 'Approve Semua',
+                          label: `Setujui ${selectedPayments.length} terpilih`,
                           action: 'approve',
                           variant: 'default' as const,
                         },
@@ -921,7 +965,7 @@ const columns = computed(() => [
                 <template #amount="{ value }">
                   <span
                     data-testid="payment-amount"
-                    class="text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-300"
+                    class="text-xs font-semibold [overflow-wrap:anywhere] tabular-nums text-emerald-700 dark:text-emerald-300"
                   >
                     {{ formatCurrency(value) }}
                   </span>
@@ -949,15 +993,15 @@ const columns = computed(() => [
                     :aria-label="
                       approvingPaymentId === row.id
                         ? 'Memproses pembayaran'
-                        : 'Approve pembayaran'
+                        : 'Setujui pembayaran'
                     "
                     :title="
                       approvingPaymentId === row.id
                         ? 'Memproses pembayaran'
-                        : 'Approve pembayaran'
+                        : 'Setujui pembayaran'
                     "
                     :disabled="approvingPaymentId === row.id"
-                    @click="approvePayment(row)"
+                    @click="approvalCandidate = row"
                   >
                     <CheckCircle2 class="size-4" />
                   </Button>
@@ -1024,7 +1068,9 @@ const columns = computed(() => [
                     />
                   </div>
 
-                  <div class="mt-4 flex items-end justify-between gap-3">
+                  <div
+                    class="mt-4 flex flex-wrap items-end justify-between gap-3"
+                  >
                     <div>
                       <p
                         class="text-xs font-medium uppercase tracking-wide text-zinc-500"
@@ -1033,7 +1079,7 @@ const columns = computed(() => [
                       </p>
                       <p
                         data-testid="payment-amount"
-                        class="mt-1 text-lg font-bold tabular-nums text-emerald-700 dark:text-emerald-300"
+                        class="mt-1 text-lg font-bold [overflow-wrap:anywhere] tabular-nums text-emerald-700 dark:text-emerald-300"
                       >
                         {{ formatCurrency(payment.amount) }}
                       </p>
@@ -1109,13 +1155,13 @@ const columns = computed(() => [
                       class="w-full"
                       size="sm"
                       :disabled="approvingPaymentId === payment.id"
-                      @click="approvePayment(payment)"
+                      @click="approvalCandidate = payment"
                     >
                       <CheckCircle2 class="size-4" />
                       {{
                         approvingPaymentId === payment.id
                           ? "Memproses"
-                          : "Approve pembayaran"
+                          : "Setujui pembayaran"
                       }}
                     </Button>
                   </div>
@@ -1221,12 +1267,51 @@ const columns = computed(() => [
     </Dialog>
 
     <ConfirmDialog
+      v-if="approvalCandidate"
+      :open="true"
+      @update:open="
+        (open) => {
+          if (!open && approvingPaymentId === null) approvalCandidate = null;
+        }
+      "
+      title="Setujui pembayaran?"
+      :message="`Verifikasi pembayaran ${formatCurrency(approvalCandidate.amount)} untuk ${approvalCandidate.member?.name || 'anggota'} (${approvalCandidate.member?.member_no || approvalCandidate.id}). Pastikan bukti sudah sesuai.`"
+      :processing="approvingPaymentId !== null"
+      confirm-label="Setujui pembayaran"
+      @confirm="approvePayment"
+    />
+    <ConfirmDialog
       v-if="pendingBulkAction"
       v-model:open="showBulkConfirm"
-      title="Konfirmasi Approve Massal"
-      confirm-label="Setujui"
-      :message="`${pendingBulkAction.selected.length} pembayaran akan disetujui. Hanya pembayaran berstatus PENDING yang akan diproses.`"
+      title="Konfirmasi persetujuan pembayaran"
+      :processing="bulkProcessing"
+      :confirm-label="
+        bulkProcessing
+          ? 'Memproses…'
+          : `Setujui ${pendingBulkAction.selected.length} pembayaran`
+      "
+      :message="`${pendingBulkAction.selected.length} pembayaran terpilih dengan total ${formatCurrencyTotal(pendingBulkAction.selected.map((row) => row.amount))} akan disetujui.`"
       @confirm="confirmBulkAction"
-    />
+    >
+      <details>
+        <summary class="cursor-pointer text-sm font-semibold">
+          Rincian pembayaran
+        </summary>
+        <ul class="mt-2 max-h-48 divide-y overflow-y-auto text-sm">
+          <li
+            v-for="row in pendingBulkAction.selected"
+            :key="row.id"
+            class="flex flex-wrap justify-between gap-2 py-2"
+          >
+            <span
+              >{{ row.member?.name }} ·
+              {{ row.member?.member_no || row.id }}</span
+            ><strong class="tabular-nums">{{
+              formatCurrency(row.amount)
+            }}</strong>
+          </li>
+        </ul>
+      </details>
+    </ConfirmDialog>
   </AppLayout>
 </template>

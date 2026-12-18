@@ -1,5 +1,6 @@
 import DOMPurify from "isomorphic-dompurify";
-import { marked, type Tokens } from "marked";
+import { marked } from "marked";
+import type { Renderer, Tokens } from "marked";
 
 export type TocItem = {
   level: number;
@@ -78,7 +79,7 @@ export function makeRendererState(): RendererState {
   };
 }
 
-export function buildRenderer(state: RendererState): marked.Renderer {
+export function buildRenderer(state: RendererState): Renderer {
   const renderer = new marked.Renderer();
 
   renderer.heading = function ({ tokens, depth }: Tokens.Heading): string {

@@ -10,7 +10,7 @@ import type { BreadcrumbItem } from "@/types";
 
 const breadcrumbItems: BreadcrumbItem[] = [
   {
-    title: "Appearance settings",
+    title: "Pengaturan tampilan",
     href: edit(),
   },
 ];
@@ -18,16 +18,16 @@ const breadcrumbItems: BreadcrumbItem[] = [
 
 <template>
   <AppLayout :breadcrumbs="breadcrumbItems">
-    <Head title="Appearance settings" />
+    <Head title="Pengaturan tampilan" />
 
-    <h1 class="sr-only">Appearance Settings</h1>
+    <h1 class="sr-only">Pengaturan tampilan</h1>
 
     <SettingsLayout>
       <div class="space-y-6">
         <Heading
           variant="small"
-          title="Appearance settings"
-          description="Update your account's appearance settings"
+          title="Pengaturan tampilan"
+          description="Sesuaikan tampilan akun Anda"
         />
         <Card
           class="overflow-hidden border-zinc-200/80 bg-white/95 shadow-sm shadow-zinc-950/5 dark:border-zinc-800/80 dark:bg-zinc-900/80"
@@ -36,7 +36,7 @@ const breadcrumbItems: BreadcrumbItem[] = [
             class="space-y-4 bg-gradient-to-br from-white to-zinc-50 py-6 dark:from-zinc-900 dark:to-zinc-950"
           >
             <p class="text-sm text-muted-foreground">
-              Choose the visual mode that feels most comfortable for your daily workflow.
+              Pilih tema untuk penggunaan sehari-hari.
             </p>
             <AppearanceTabs />
           </CardContent>

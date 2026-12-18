@@ -116,7 +116,7 @@ export type StableScreenOptions = {
 
 async function waitForExpectedContent(page: Page, screenId: string): Promise<void> {
     const expectedContent = new Map<string, Locator>([
-        ["loans-create-default", page.getByRole("button", { name: "Simpan Pengajuan" })],
+        ["loans-create-default", page.getByRole("button", { name: "Tinjau Pengajuan" })],
         ["operator-dashboard-default", page.getByText("Pengecualian & Anomali", { exact: true })],
         ["pos-register-default", page.getByText("Beras Audit 5kg", { exact: true })],
         ["pos-inventory-transfers-index-default", page.getByText("Belum ada dokumen transfer stok. Gunakan Transfer Baru untuk memulai.", { exact: true })],
@@ -184,21 +184,17 @@ export async function installStableEnvironment(page: Page): Promise<void> {
         const RealDate = Date;
         const fixedTimestamp = new RealDate(now).getTime();
 
-        class FrozenDate extends RealDate {
-            constructor(...args: ConstructorParameters<typeof Date>) {
-                if (args.length === 0) {
-                    super(fixedTimestamp);
-                } else {
-                    super(...args);
-                }
-            }
-
-            static now(): number {
-                return fixedTimestamp;
-            }
-        }
-
-        window.Date = FrozenDate;
+        window.Date = new Proxy(RealDate, {
+            construct(target, args, newTarget) {
+                return Reflect.construct(target, args.length ? args : [fixedTimestamp], newTarget);
+            },
+            apply() {
+                return new RealDate(fixedTimestamp).toString();
+            },
+            get(target, property, receiver) {
+                return property === "now" ? () => fixedTimestamp : Reflect.get(target, property, receiver);
+            },
+        });
 
         const installStyles = (): void => {
             if (document.querySelector("[data-ui-audit-stability]")) {

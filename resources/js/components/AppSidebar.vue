@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Link, usePage } from "@inertiajs/vue3";
-import AppVersion from "@/components/AppVersion.vue";
 import {
   BarChart3,
   BookOpen,
@@ -47,6 +46,7 @@ import { index as sparePartsIndex } from "@/actions/App/Http/Controllers/SparePa
 import { index as usersIndex } from "@/actions/App/Http/Controllers/UserController";
 import { index as warehousesIndex } from "@/actions/App/Http/Controllers/WarehouseController";
 import { index as workOrdersIndex } from "@/actions/App/Http/Controllers/WorkOrderController";
+import AppVersion from "@/components/AppVersion.vue";
 // import { index as workShiftsIndex } from '@/actions/App/Http/Controllers/WorkShiftController'; // TODO: Controller exists but no routes yet
 import NavFooter from "@/components/NavFooter.vue";
 import NavMain from "@/components/NavMain.vue";
@@ -60,6 +60,12 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import {
+  isAdminNavigationExperience,
+  isPlatformExperience,
+  resolveEffectiveExperience,
+  roleExperienceNavigationLabel,
+} from "@/lib/role-experience";
 import { dashboard } from "@/routes";
 import { index as cooperativeDuesIndex } from "@/routes/cooperative/dues";
 import { index as cooperativeLedgerIndex } from "@/routes/cooperative/ledger";
@@ -83,8 +89,8 @@ import { index as cooperativePosShuIndex } from "@/routes/cooperative/pos/shu";
 import { index as cooperativePosTransactionsIndex } from "@/routes/cooperative/pos/transactions";
 import { index as cooperativePosCategoriesIndex } from "@/routes/cooperative/pos-categories";
 import { index as cooperativePosProductsIndex } from "@/routes/cooperative/pos-products";
-import { index as cooperativeReportsIndex } from "@/routes/cooperative/reports";
 import { index as cooperativeRedemptionsIndex } from "@/routes/cooperative/redemptions";
+import { index as cooperativeReportsIndex } from "@/routes/cooperative/reports";
 import { index as cooperativeRewardsIndex } from "@/routes/cooperative/rewards";
 import { index as cooperativeSavingsWithdrawalsIndex } from "@/routes/cooperative/savings/withdrawals";
 import { index as cooperativeShuIndex } from "@/routes/cooperative/shu";
@@ -94,14 +100,9 @@ import {
 } from "@/routes/cooperative/store-credit";
 import { index as cooperativeStoreCreditTransfersIndex } from "@/routes/cooperative/store-credit/transfers";
 import { storeAccount as memberStoreAccount } from "@/routes/member";
-import {
-  isAdminNavigationExperience,
-  isPlatformExperience,
-  resolveEffectiveExperience,
-  roleExperienceNavigationLabel,
-} from "@/lib/role-experience";
 import type { NavItem } from "@/types";
 import AppLogo from "./AppLogo.vue";
+import MenuSearch from "./MenuSearch.vue";
 
 const page = usePage();
 const userRoles = computed(() => page.props.auth.roles ?? []);
@@ -169,18 +170,18 @@ const allNavItems: NavItem[] = [
     icon: LayoutGrid,
   },
   {
-    title: "User Management",
+    title: "Pengguna",
     href: "#",
     icon: UserPlus,
     items: [
       {
-        title: "Organizations",
+        title: "Organisasi",
         href: orgsIndex().url,
         permissions: "manage_organizations",
       },
-      { title: "Users", href: usersIndex().url, permissions: "manage_users" },
+      { title: "Daftar pengguna", href: usersIndex().url, permissions: "manage_users" },
       {
-        title: "Roles & Permissions",
+        title: "Peran dan hak akses",
         href: rolesIndex().url,
         permissions: "manage_roles",
       },
@@ -339,7 +340,7 @@ const allNavItems: NavItem[] = [
     ],
   },
   {
-    title: "Inventory POS",
+    title: "Persediaan POS",
     href: "#",
     icon: Boxes,
     items: [
@@ -359,7 +360,7 @@ const allNavItems: NavItem[] = [
         permissions: "manage_pos_products",
       },
       {
-        title: "Stock Movement",
+        title: "Penghitungan Stok",
         href: cooperativePosProductsIndex().url,
         permissions: "manage_pos_products",
       },
@@ -384,22 +385,22 @@ const allNavItems: NavItem[] = [
     ],
   },
   {
-    title: "Human Resources",
+    title: "Sumber Daya Manusia",
     href: "#",
     icon: BriefcaseBusiness,
     items: [
       {
-        title: "Attendance ESS",
+        title: "Absensi saya",
         href: attendancesSelfService().url,
         permissions: "access_ess_portal",
       },
       {
-        title: "Leave ESS",
+        title: "Cuti saya",
         href: "/leaves/self-service",
         permissions: "access_ess_portal",
       },
       {
-        title: "Overtime",
+        title: "Lembur",
         href: "/overtime",
         permissions: [
           "access_ess_portal",
@@ -408,103 +409,103 @@ const allNavItems: NavItem[] = [
         ],
       },
       {
-        title: "Attendance Tracker",
+        title: "Rekap absensi",
         href: attendancesIndex().url,
         permissions: ["view_attendance_all", "view_attendance_unit"],
       },
       {
-        title: "Leave Approvals",
+        title: "Persetujuan cuti",
         href: "/leaves",
         permissions: ["view_leave_all", "view_leave_unit", "approve_leave"],
       },
       {
-        title: "Payroll",
+        title: "Penggajian",
         href: payrollsIndex().url,
         permissions: ["view_payroll_all", "view_payroll_unit"],
       },
     ],
   },
   {
-    title: "HR Master Data",
+    title: "Data induk SDM",
     href: "#",
     icon: Database,
     items: [
       {
-        title: "Employee",
+        title: "Karyawan",
         href: employeesIndex().url,
         permissions: ["view_employee_all", "view_employee_unit"],
       },
       {
-        title: "Departments",
+        title: "Departemen",
         href: departmentsIndex().url,
         permissions: "manage_departments",
       },
       {
-        title: "Job Grades",
+        title: "Golongan jabatan",
         href: jobGradesIndex().url,
         permissions: "manage_job_grades",
       },
       {
-        title: "Positions",
+        title: "Jabatan",
         href: positionsIndex().url,
         permissions: "manage_positions",
       },
       {
-        title: "Work Shifts",
+        title: "Shift kerja",
         href: "/work-shifts",
         permissions: "manage_work_shifts",
       },
       {
-        title: "Salary Structures",
+        title: "Struktur gaji",
         href: salaryStructuresIndex().url,
         permissions: "manage_salary_structures",
       },
       {
-        title: "Shift Roster",
+        title: "Jadwal shift",
         href: "/shift-rosters",
         permissions: "manage_shift_rosters",
       },
     ],
   },
   {
-    title: "Procurement",
+    title: "Pembelian",
     href: "#",
     icon: ShoppingCart,
     items: [
       {
-        title: "Purchase Requests",
+        title: "Permintaan pembelian",
         href: "/procurement/purchase-requests",
         permissions: "view_pr_all",
       },
       {
-        title: "Purchase Orders",
+        title: "Pesanan pembelian",
         href: "/procurement/purchase-orders",
         permissions: "view_po_all",
       },
       {
-        title: "Goods Receive",
+        title: "Penerimaan barang",
         href: "/procurement/grns",
         permissions: "view_grn_all",
       },
       {
-        title: "Vendors",
+        title: "Pemasok",
         href: "/procurement/vendors",
         permissions: "manage_vendors",
       },
     ],
   },
   {
-    title: "Asset Management",
+    title: "Manajemen aset",
     href: "#",
     icon: Wrench,
     items: [
       {
-        title: "Assets",
+        title: "Aset",
         href: assetsIndex().url,
         permissions: ["view_asset_all", "view_asset_unit", "manage_asset"],
       },
       {
-        title: "Work Orders",
+        title: "Perintah kerja",
         href: workOrdersIndex().url,
         permissions: [
           "view_work_order_all",
@@ -515,12 +516,12 @@ const allNavItems: NavItem[] = [
     ],
   },
   {
-    title: "Projects",
+    title: "Proyek",
     href: "#",
     icon: BookOpen,
     items: [
       {
-        title: "All Projects",
+        title: "Semua proyek",
         href: projectsIndex().url,
         permissions: [
           "view_project_all",
@@ -529,19 +530,19 @@ const allNavItems: NavItem[] = [
         ],
       },
       {
-        title: "Clients",
+        title: "Klien",
         href: clientsIndex().url,
         permissions: "manage_clients",
       },
     ],
   },
   {
-    title: "Finance",
+    title: "Keuangan",
     href: "#",
     icon: FileText,
     items: [
       {
-        title: "Invoices",
+        title: "Faktur",
         href: invoicesIndex().url,
         permissions: "view_invoice_all",
       },
@@ -551,47 +552,47 @@ const allNavItems: NavItem[] = [
         permissions: ["view_budget_all", "manage_budget"],
       },
       {
-        title: "Petty Cash",
+        title: "Kas kecil",
         href: "/petty-cash",
         permissions: "manage_petty_cash",
       },
       {
-        title: "Reimbursements",
+        title: "Penggantian biaya",
         href: reimbursementsIndex().url,
         permissions: "manage_reimbursement",
       },
       {
-        title: "Bank Batches",
+        title: "Pembayaran bank massal",
         href: "/finance/bank-batches",
         permissions: "manage_bank_batch",
       },
       {
-        title: "Bank Reconciliation",
+        title: "Rekonsiliasi bank",
         href: "/finance/bank-reconciliation",
         permissions: "manage_bank_reconciliation",
       },
       {
-        title: "Chart of Accounts",
+        title: "Bagan akun",
         href: "/finance/chart-of-accounts",
         permissions: ["view_chart_of_accounts", "manage_chart_of_accounts"],
       },
       {
-        title: "Journal Entries",
+        title: "Jurnal",
         href: "/finance/journal-entries",
         permissions: "manage_journal_entries",
       },
       {
-        title: "Trial Balance",
+        title: "Neraca saldo",
         href: "/finance/trial-balance",
         permissions: "view_trial_balance",
       },
       {
-        title: "Balance Sheet",
+        title: "Neraca",
         href: "/finance/balance-sheet",
         permissions: "view_balance_sheet",
       },
       {
-        title: "Income Statement",
+        title: "Laba rugi",
         href: "/finance/income-statement",
         permissions: "view_income_statement",
       },
@@ -608,33 +609,33 @@ const allNavItems: NavItem[] = [
     ],
   },
   {
-    title: "Exceptions",
+    title: "Pengecualian",
     href: "/exceptions",
     permissions: "view_balance_sheet",
   },
   {
-    title: "Storage",
+    title: "Pergudangan",
     href: "#",
     icon: Warehouse,
     items: [
       {
-        title: "Spare Parts",
+        title: "Suku cadang",
         href: sparePartsIndex().url,
         permissions: "manage_spare_parts",
       },
       {
-        title: "Warehouses",
+        title: "Gudang",
         href: warehousesIndex().url,
         permissions: "manage_warehouses",
       },
     ],
   },
   {
-    title: "Reports",
+    title: "Laporan",
     href: "/reports",
     icon: BarChart3,
     items: [
-      { title: "Reports ERP", href: "/reports", permissions: "view_reports" },
+      { title: "Laporan ERP", href: "/reports", permissions: "view_reports" },
       {
         title: "Laporan Koperasi",
         href: cooperativeReportsIndex().url,
@@ -643,7 +644,7 @@ const allNavItems: NavItem[] = [
     ],
   },
   {
-    title: "Audit Logs",
+    title: "Log audit",
     href: "/audit-logs",
     icon: FileSearch,
     permissions: "view_audit_logs",
@@ -839,7 +840,7 @@ const adminNavItems = computed<NavItem[]>(() =>
       ],
     },
     {
-      title: "Inventory POS",
+      title: "Persediaan POS",
       href: "#",
       icon: Boxes,
       items: [
@@ -859,7 +860,7 @@ const adminNavItems = computed<NavItem[]>(() =>
           permissions: ["manage_pos_products"],
         },
         {
-          title: "Stock Movement",
+          title: "Penghitungan Stok",
           href: "/cooperative/pos/inventory/counts",
           permissions: ["manage_pos_products"],
         },
@@ -1009,6 +1010,7 @@ const navigationLabel = computed(() => {
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
+      <MenuSearch :items="mainNavItems" />
     </SidebarHeader>
 
     <SidebarContent>

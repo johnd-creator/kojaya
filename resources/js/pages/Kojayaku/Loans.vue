@@ -201,7 +201,7 @@ const paidOffCount = computed(
   () => props.loans.data.filter((l) => l.status === "PAID_OFF").length,
 );
 
-const nextPayment = computed(() => {
+const nextPayment = computed<Installment | null>(() => {
   let earliestInstallment: Installment | null = null;
   let earliestDate = "";
 
@@ -1493,7 +1493,7 @@ function getInstallmentStatusClasses(status: string): string {
                           class="px-4 py-3 text-right font-semibold text-emerald-800 dark:text-emerald-400"
                         >
                           {{
-                            inst.amount_paid > 0
+                            Number(inst.amount_paid) > 0
                               ? formatCurrency(inst.amount_paid)
                               : "-"
                           }}

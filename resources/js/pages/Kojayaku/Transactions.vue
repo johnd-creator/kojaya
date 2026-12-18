@@ -149,30 +149,38 @@ const statusBadge = (status: string) => {
         >
           <StatsCard
             label="Total Aktivitas"
+            :class="{
+              'col-span-full sm:col-span-1':
+                formatCurrency(summary.total_amount).length > 11,
+            }"
             :value="summary.total_activities"
             :icon="ReceiptText"
-            class="rounded-3xl border border-zinc-100 dark:border-zinc-800 shadow-sm"
+            class="rounded-2xl border border-zinc-100 dark:border-zinc-800 shadow-sm"
           />
           <StatsCard
             label="Total Nilai"
+            :class="{
+              'col-span-full sm:col-span-1':
+                formatCurrency(summary.total_amount).length > 11,
+            }"
             :value="formatCurrency(summary.total_amount)"
             :icon="Wallet"
-            value-class="text-emerald-700 dark:text-emerald-400 font-extrabold text-2xl"
+            value-class="text-emerald-700 dark:text-emerald-400 font-extrabold"
             icon-container-class="bg-emerald-50 dark:bg-emerald-900/30"
             icon-class="text-emerald-700 dark:text-emerald-400"
-            class="rounded-3xl border border-zinc-100 dark:border-zinc-800 shadow-sm"
+            class="rounded-2xl border border-zinc-100 dark:border-zinc-800 shadow-sm"
           />
           <StatsCard
             label="Transaksi POS"
             :value="summary.pos_count"
             :icon="ShoppingBag"
-            class="rounded-3xl border border-zinc-100 dark:border-zinc-800 shadow-sm"
+            class="rounded-2xl border border-zinc-100 dark:border-zinc-800 shadow-sm"
           />
           <StatsCard
             label="Pembayaran Simpanan"
             :value="summary.payment_count"
             :icon="WalletCards"
-            class="rounded-3xl border border-zinc-100 dark:border-zinc-800 shadow-sm"
+            class="rounded-2xl border border-zinc-100 dark:border-zinc-800 shadow-sm"
           />
         </div>
 
@@ -231,7 +239,7 @@ const statusBadge = (status: string) => {
 
         <div
           v-if="transactions.data.length === 0"
-          class="rounded-3xl border border-dashed border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-8 text-center sm:p-12"
+          class="rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-8 text-center sm:p-12"
         >
           <WalletCards
             class="mx-auto h-12 w-12 text-zinc-300 dark:text-zinc-700"
@@ -252,7 +260,7 @@ const statusBadge = (status: string) => {
           >
             <button
               type="button"
-              class="flex w-full cursor-pointer items-center gap-3 p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600 sm:gap-4 sm:p-5"
+              class="grid grid-cols-[auto_minmax(0,1fr)_auto] sm:flex w-full cursor-pointer items-center gap-3 p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600 sm:gap-4 sm:p-5"
               @click="toggleExpand(transaction.id)"
               :id="headerId(transaction.id)"
               :aria-expanded="expandedIds.has(transaction.id)"
@@ -267,8 +275,8 @@ const statusBadge = (status: string) => {
                   aria-hidden="true"
                 />
               </div>
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2">
+              <div class="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                <div class="flex flex-wrap items-center gap-2">
                   <span class="font-bold text-zinc-800 dark:text-zinc-200">{{
                     transaction.title
                   }}</span>
@@ -288,7 +296,7 @@ const statusBadge = (status: string) => {
                   }}
                 </div>
               </div>
-              <div class="text-right mr-2">
+              <div class="row-start-2 col-span-full min-w-0 tabular-nums [overflow-wrap:anywhere] sm:mr-2 sm:text-right">
                 <div
                   class="font-extrabold text-zinc-900 dark:text-white text-base"
                 >
@@ -325,7 +333,7 @@ const statusBadge = (status: string) => {
                     >Jenis aktivitas</span
                   >
                   <div
-                    class="font-extrabold text-zinc-800 dark:text-zinc-200 text-sm mt-1"
+                    class="font-extrabold text-zinc-800 dark:text-zinc-200 text-sm mt-1 tabular-nums [overflow-wrap:anywhere]"
                   >
                     {{
                       transaction.source === "pos"
@@ -340,7 +348,7 @@ const statusBadge = (status: string) => {
                     >Total</span
                   >
                   <div
-                    class="font-extrabold text-zinc-800 dark:text-zinc-200 text-sm mt-1"
+                    class="font-extrabold text-zinc-800 dark:text-zinc-200 text-sm mt-1 tabular-nums [overflow-wrap:anywhere]"
                   >
                     {{ formatCurrency(transaction.amount) }}
                   </div>
@@ -351,7 +359,7 @@ const statusBadge = (status: string) => {
                     >Metode Pembayaran</span
                   >
                   <div
-                    class="font-extrabold text-zinc-800 dark:text-zinc-200 text-sm mt-1"
+                    class="font-extrabold text-zinc-800 dark:text-zinc-200 text-sm mt-1 tabular-nums [overflow-wrap:anywhere]"
                   >
                     {{
                       transaction.payment_methods
@@ -371,7 +379,7 @@ const statusBadge = (status: string) => {
                 >
                   <tr>
                     <th class="pb-3 pr-4">Produk</th>
-                    <th class="pb-3 pr-4 text-right">Quantity</th>
+                    <th class="pb-3 pr-4 text-right">Jumlah</th>
                     <th class="pb-3 text-right">Subtotal</th>
                   </tr>
                 </thead>
@@ -382,7 +390,7 @@ const statusBadge = (status: string) => {
                     class="border-t border-zinc-100 dark:border-zinc-800"
                   >
                     <td
-                      class="py-3 pr-4 font-semibold text-zinc-700 dark:text-zinc-300"
+                      class="py-3 pr-4 [overflow-wrap:anywhere] font-semibold text-zinc-700 dark:text-zinc-300"
                     >
                       {{ item.name }}
                     </td>
@@ -392,7 +400,7 @@ const statusBadge = (status: string) => {
                       {{ item.quantity }}
                     </td>
                     <td
-                      class="py-3 text-right font-bold text-zinc-900 dark:text-white"
+                      class="py-3 text-right tabular-nums [overflow-wrap:anywhere] font-bold text-zinc-900 dark:text-white"
                     >
                       {{ formatCurrency(item.amount) }}
                     </td>

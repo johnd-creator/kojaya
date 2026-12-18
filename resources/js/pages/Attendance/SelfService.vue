@@ -3,7 +3,6 @@ import { Head, Link } from "@inertiajs/vue3";
 import { MapPin, Clock, Calendar, User, LogOut } from "lucide-vue-next";
 import { ref, onMounted } from "vue";
 import {
-  attendancesIndex,
   selfService as attendancesSelfService,
 } from "@/actions/App/Http/Controllers/AttendanceController";
 import { useToast } from "@/composables/useToast";

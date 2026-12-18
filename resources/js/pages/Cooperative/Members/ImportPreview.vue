@@ -300,6 +300,10 @@ const currentOrgName = computed(() => {
     ? `${found.code} — ${found.name}`
     : props.current_organization_id;
 });
+const executionError = computed(() => {
+  const errors: Record<string, string | undefined> = executeForm.errors;
+  return errors.execution;
+});
 </script>
 
 <template>
@@ -1414,13 +1418,13 @@ const currentOrgName = computed(() => {
 
             <div
               v-if="
-                executeForm.errors.execution || executeForm.errors.preview_proof
+                executionError || executeForm.errors.preview_proof
               "
               class="mt-3"
             >
               <InputError
                 :message="
-                  executeForm.errors.execution ||
+                  executionError ||
                   executeForm.errors.preview_proof
                 "
               />

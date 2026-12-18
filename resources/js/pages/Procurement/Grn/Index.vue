@@ -26,7 +26,7 @@ const columns = [
     header: "Received Date",
     key: "received_at",
     format: (v: string) => (v ? new Date(v).toLocaleDateString() : "-"),
-    align: "right",
+    align: "right" as const,
   },
 ];
 

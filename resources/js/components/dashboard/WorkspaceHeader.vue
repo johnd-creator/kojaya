@@ -5,10 +5,10 @@ defineProps<{ title: string; description?: string }>();
 </script>
 
 <template>
-  <header class="flex flex-wrap items-center justify-between gap-3">
+  <header class="flex min-w-0 flex-wrap items-center justify-between gap-3">
     <div class="flex min-w-0 items-center gap-2">
       <h1
-        class="text-xl font-semibold tracking-tight text-zinc-950 sm:text-2xl dark:text-white"
+        class="[overflow-wrap:anywhere] text-xl font-semibold tracking-tight text-zinc-950 sm:text-2xl dark:text-white"
       >
         {{ title }}
       </h1>

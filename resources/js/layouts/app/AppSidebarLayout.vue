@@ -51,7 +51,7 @@ watch(
 <template>
   <AppShell variant="sidebar">
     <AppSidebar />
-    <AppContent variant="sidebar" :class="['overflow-x-hidden', memberOnly ? 'pb-24 md:pb-0' : '']">
+    <AppContent variant="sidebar" :class="memberOnly ? 'overflow-x-hidden pb-24 md:pb-0' : 'overflow-x-hidden'">
       <AppSidebarHeader :breadcrumbs="breadcrumbs" />
       <div class="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col">
         <slot />

@@ -19,18 +19,18 @@ const search = ref("");
 const columns = [
   { header: "Title", key: "title", class: "font-medium" },
   { header: "Status", key: "status", slot: "status" },
-  { header: "Items", key: "items_count", align: "center" },
+  { header: "Items", key: "items_count", align: "center" as const },
   {
     header: "Total Amount",
     key: "total_amount",
     format: formatCurrency,
-    align: "right",
+    align: "right" as const,
   },
   {
     header: "Submitted At",
     key: "submitted_at",
     format: (v: string) => (v ? new Date(v).toLocaleDateString() : "-"),
-    align: "right",
+    align: "right" as const,
   },
 ];
 

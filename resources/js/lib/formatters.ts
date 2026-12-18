@@ -114,6 +114,18 @@ export function formatCurrency(amount: NumericValue): string {
   return hasDecimals ? `${prefix}${groupedInt},${decPart}` : `${prefix}${groupedInt}`;
 }
 
+// Sum displayed line amounts in hundredths, including decimal strings beyond Number.MAX_SAFE_INTEGER.
+export function formatCurrencyTotal(amounts: NumericValue[]): string {
+  const total = amounts.reduce<bigint>((sum, amount) => {
+    const { isNegative, intPart, decPart } = parseCanonicalNumeric(amount);
+    const cents = BigInt(intPart + decPart);
+    return sum + (isNegative ? -cents : cents);
+  }, 0n);
+  const absolute = total < 0n ? -total : total;
+  const fraction = (absolute % 100n).toString().padStart(2, "0");
+  return formatCurrency(`${total < 0n ? "-" : ""}${absolute / 100n}.${fraction}`);
+}
+
 export function formatNumber(num: NumericValue): string {
   const { isNegative, intPart, decPart, hasDecimals } = parseCanonicalNumeric(num);
   const groupedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");

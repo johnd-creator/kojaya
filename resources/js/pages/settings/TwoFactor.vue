@@ -26,7 +26,7 @@ withDefaults(defineProps<Props>(), {
 
 const breadcrumbs: BreadcrumbItem[] = [
   {
-    title: "Two-Factor Authentication",
+    title: "Autentikasi dua faktor",
     href: show(),
   },
 ];
@@ -41,16 +41,16 @@ onUnmounted(() => {
 
 <template>
   <AppLayout :breadcrumbs="breadcrumbs">
-    <Head title="Two-Factor Authentication" />
+    <Head title="Autentikasi dua faktor" />
 
-    <h1 class="sr-only">Two-Factor Authentication Settings</h1>
+    <h1 class="sr-only">Autentikasi dua faktor Settings</h1>
 
     <SettingsLayout>
       <div class="space-y-6">
         <Heading
           variant="small"
-          title="Two-Factor Authentication"
-          description="Manage your two-factor authentication settings"
+          title="Autentikasi dua faktor"
+          description="Kelola verifikasi tambahan saat masuk."
         />
 
         <Card
@@ -63,18 +63,16 @@ onUnmounted(() => {
               v-if="!twoFactorEnabled"
               class="flex flex-col items-start justify-start space-y-4"
             >
-              <Badge variant="destructive">Disabled</Badge>
+              <Badge variant="destructive">Nonaktif</Badge>
 
               <p class="text-muted-foreground">
-                When you enable two-factor authentication, you will be prompted for
-                a secure pin during login. This pin can be retrieved from a
-                TOTP-supported application on your phone.
+                Setelah fitur ini aktif, masukkan kode dari aplikasi autentikator di ponsel setiap kali masuk.
               </p>
 
               <div>
                 <Button v-if="hasSetupData" @click="showSetupModal = true">
                   <ShieldCheck />
-                  Continue Setup
+                  Lanjutkan pengaturan
                 </Button>
                 <Form
                   v-else
@@ -84,19 +82,17 @@ onUnmounted(() => {
                 >
                   <Button type="submit" :disabled="processing">
                     <ShieldCheck />
-                    Enable 2FA
+                    Aktifkan autentikasi dua faktor
                   </Button>
                 </Form>
               </div>
             </div>
 
             <div v-else class="flex flex-col items-start justify-start space-y-4">
-              <Badge variant="default">Enabled</Badge>
+              <Badge variant="default">Aktif</Badge>
 
               <p class="text-muted-foreground">
-                With two-factor authentication enabled, you will be prompted for a
-                secure, random pin during login, which you can retrieve from the
-                TOTP-supported application on your phone.
+                Saat masuk, gunakan kode dari aplikasi autentikator. Simpan kode pemulihan di tempat aman untuk berjaga-jaga jika ponsel tidak tersedia.
               </p>
 
               <TwoFactorRecoveryCodes />
@@ -109,7 +105,7 @@ onUnmounted(() => {
                     :disabled="processing"
                   >
                     <ShieldBan />
-                    Disable 2FA
+                    Nonaktifkan autentikasi dua faktor
                   </Button>
                 </Form>
               </div>

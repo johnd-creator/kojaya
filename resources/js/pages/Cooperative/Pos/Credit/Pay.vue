@@ -40,6 +40,7 @@ const submit = () => {
 const totalAfter = computed(() =>
   Math.max(props.outstanding_balance - (Number(form.amount) || 0), 0),
 );
+const goBack = () => window.history.back();
 </script>
 
 <template>
@@ -54,7 +55,7 @@ const totalAfter = computed(() =>
       <div>
         <a
           href="#"
-          @click.prevent="window.history.back()"
+          @click.prevent="goBack()"
           class="inline-flex items-center text-sm text-indigo-600 hover:underline"
         >
           <ArrowLeft class="mr-1 size-4" /> Kembali

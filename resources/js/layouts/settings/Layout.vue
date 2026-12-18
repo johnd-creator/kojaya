@@ -29,19 +29,19 @@ const isMember = computed<boolean>(() => {
 const sidebarNavItems = computed<NavItem[]>(() => {
   const items: NavItem[] = [
     {
-      title: "Profile",
+      title: "Profil",
       href: editProfile(),
     },
     {
-      title: "Password",
+      title: "Kata sandi",
       href: editPassword(),
     },
     {
-      title: "Two-Factor Auth",
+      title: "Autentikasi dua faktor",
       href: show(),
     },
     {
-      title: "Appearance",
+      title: "Tampilan",
       href: editAppearance(),
     },
   ];
@@ -53,10 +53,7 @@ const sidebarNavItems = computed<NavItem[]>(() => {
     });
   }
 
-  items.push({
-    title: "UI Components",
-    href: "/settings/components",
-  });
+
 
   return items;
 });
@@ -67,13 +64,13 @@ const { isCurrentUrl } = useCurrentUrl();
 <template>
   <div class="px-4 py-6">
     <Heading
-      title="Settings"
-      description="Manage your profile and account settings"
+      title="Pengaturan"
+      description="Kelola profil dan keamanan akun Anda"
     />
 
     <div class="flex flex-col lg:flex-row lg:space-x-12">
       <aside class="w-full max-w-xl lg:w-48">
-        <nav class="flex flex-col space-y-1 space-x-0" aria-label="Settings">
+        <nav class="flex flex-col space-y-1 space-x-0" aria-label="Pengaturan">
           <Button
             v-for="item in sidebarNavItems"
             :key="toUrl(item.href)"

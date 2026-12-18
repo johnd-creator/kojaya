@@ -190,7 +190,12 @@ const breadcrumbs = [
               </div>
             </template>
             <template #status="{ value }">
-              <StatusBadge :status="value" />
+              <StatusBadge
+                :status="value"
+                :label="
+                  statusOptions.find((option) => option.value === value)?.label
+                "
+              />
             </template>
             <template #principal="{ value }">
               <span class="font-semibold tabular-nums">{{

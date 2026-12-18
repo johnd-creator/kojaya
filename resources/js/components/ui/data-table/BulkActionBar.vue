@@ -10,7 +10,7 @@ interface BulkAction {
   confirmMessage?: string;
 }
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     selected: any[];
     actions: BulkAction[];
@@ -38,7 +38,7 @@ const emit = defineEmits<{
   >
     <div
       v-if="selected.length > 0"
-      class="flex items-center gap-3 rounded-lg border border-zinc-200 bg-white px-4 py-2.5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900"
+      class="flex flex-wrap items-center gap-3 rounded-lg border border-zinc-200 bg-white px-4 py-2.5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900"
     >
       <span class="text-sm font-medium text-zinc-700 dark:text-zinc-300">
         {{ selected.length }} item dipilih

@@ -40,7 +40,7 @@ const columns: Record<number, string> = {
       class="min-w-0 border-r border-zinc-200/70 px-4 py-3 last:border-r-0 dark:border-zinc-800"
     >
       <dt
-        class="flex min-h-7 items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400"
+        class="flex min-h-7 items-center gap-1 text-xs text-zinc-600 dark:text-zinc-300"
       >
         {{ item.label }}
         <InfoTooltip v-if="item.hint" :label="`Keterangan ${item.label}`">{{
@@ -49,7 +49,7 @@ const columns: Record<number, string> = {
       </dt>
       <dd
         :class="[
-          'mt-1 break-words text-base font-semibold tabular-nums tracking-tight sm:text-lg',
+          'mt-1 [overflow-wrap:anywhere] text-base font-semibold tabular-nums tracking-tight sm:text-lg',
           item.tone === 'rose'
             ? 'text-rose-700 dark:text-rose-400'
             : item.tone === 'emerald'

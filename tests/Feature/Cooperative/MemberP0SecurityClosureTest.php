@@ -20,6 +20,7 @@ class MemberP0SecurityClosureTest extends TestCase
     /** @var list<string> */
     private const SHARED_INERTIA_KEYS = [
         'active_organization',
+        'appVersion',
         'appearance',
         'auth',
         'contextualHelp',

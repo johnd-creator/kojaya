@@ -11,7 +11,7 @@ import {
 
 const open = defineModel<boolean>("open", { default: false });
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     title?: string;
     message?: string;
@@ -49,11 +49,12 @@ const confirm = (): void => {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="sm:max-w-md">
+    <DialogContent class="max-h-[90dvh] overflow-y-auto sm:max-w-md">
       <DialogHeader>
         <DialogTitle>{{ title }}</DialogTitle>
         <DialogDescription>{{ message }}</DialogDescription>
       </DialogHeader>
+      <slot />
 
       <DialogFooter class="gap-2 sm:justify-end">
         <Button

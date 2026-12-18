@@ -248,15 +248,15 @@ class AdminKoperasiPhase1Test extends TestCase
             'Saldo Toko',
             'Poin & Reward',
             'POS Toko',
-            'Inventory POS',
-            'Stock Movement',
+            'Persediaan POS',
+            'Penghitungan Stok',
         ] as $section) {
             self::assertStringContainsString($section, $adminNavigation);
         }
 
         self::assertStringNotContainsString('Stock Opname', $adminNavigation);
 
-        foreach (['User Management', 'Human Resources', 'Finance', 'Audit Logs'] as $platformModule) {
+        foreach (['Pengguna', 'Sumber Daya Manusia', 'Keuangan', 'Log audit'] as $platformModule) {
             self::assertStringNotContainsString($platformModule, $adminNavigation);
         }
 

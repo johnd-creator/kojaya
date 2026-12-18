@@ -1,4 +1,5 @@
 import axios from "axios";
+import reports from "@/actions/App/Http/Controllers/ComplianceReportController";
 
 export interface ComplianceSummary {
   total_employees: number;
@@ -20,15 +21,11 @@ export interface ComplianceSummary {
 }
 
 export interface NonCompliantEmployee {
-  employee_id: number;
-  employee_name: string;
-  department: string;
-  position: string;
-  issues: {
-    type: "certificate" | "mcu";
-    description: string;
-    severity: "high" | "medium" | "low";
-  }[];
+  id: string | number;
+  first_name: string;
+  last_name: string | null;
+  valid_certificates: number;
+  next_mcu_date: string | null;
 }
 
 export async function fetchComplianceSummary(): Promise<ComplianceSummary> {
@@ -36,58 +33,35 @@ export async function fetchComplianceSummary(): Promise<ComplianceSummary> {
   return response.data;
 }
 
-export async function fetchNonCompliantEmployees(params?: {
-  department?: string;
-  severity?: string;
-  type?: string;
-}): Promise<NonCompliantEmployee[]> {
-  const response = await axios.get("/api/compliance/non-compliant", { params });
-  return response.data;
+export async function fetchNonCompliantEmployees() {
+  const response = await axios.get<{
+    data: { data: NonCompliantEmployee[]; total: number };
+  }>(reports.nonCompliantEmployees.url());
+  return response.data.data;
 }
 
-export async function exportComplianceReport(params?: {
-  department?: string;
-  format?: "pdf" | "excel";
-}): Promise<Blob> {
-  const response = await axios.get("/api/compliance/export", {
-    params,
-    responseType: "blob",
-  });
-  return response.data;
+export async function fetchCertificateCompliance() {
+  const response = await axios.get<{
+    summary: {
+      total: number;
+      valid: number;
+      expiring: number;
+      expired: number;
+      compliance_rate: number;
+    };
+  }>(reports.certificateCompliance.url());
+  return response.data.summary;
 }
 
-export async function fetchCertificateCompliance(params?: {
-  department?: string;
-}): Promise<{
-  compliant: number;
-  non_compliant: number;
-  details: {
-    employee_id: number;
-    employee_name: string;
-    certificates: {
-      type: string;
-      status: string;
-      expiry_date: string;
-    }[];
-  }[];
-}> {
-  const response = await axios.get("/api/compliance/certificates", { params });
-  return response.data;
-}
-
-export async function fetchMcuCompliance(params?: {
-  department?: string;
-}): Promise<{
-  compliant: number;
-  non_compliant: number;
-  details: {
-    employee_id: number;
-    employee_name: string;
-    last_checkup: string;
-    next_checkup: string;
-    status: string;
-  }[];
-}> {
-  const response = await axios.get("/api/compliance/mcu", { params });
-  return response.data;
+export async function fetchMcuCompliance() {
+  const response = await axios.get<{
+    summary: {
+      total: number;
+      up_to_date: number;
+      due: number;
+      overdue: number;
+      compliance_rate: number;
+    };
+  }>(reports.mcuCompliance.url());
+  return response.data.summary;
 }

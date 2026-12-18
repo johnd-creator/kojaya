@@ -259,8 +259,8 @@ function startPolling(paymentId: number): void {
     try {
       const { data } = await axios.get(
         isLoanPayment.value
-          ? memberLoans.paymentIntents.status(paymentId).url()
-          : memberPayments.status(paymentId).url(),
+          ? memberLoans.paymentIntents.status(paymentId).url
+          : memberPayments.status(paymentId).url,
       );
       const status = data.data as PaymentStatus;
       if (status.is_paid) {

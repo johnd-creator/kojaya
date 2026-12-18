@@ -28,7 +28,7 @@ const formatted = computed<string>(() => {
 const isUp = computed<boolean>(() => (props.delta ?? 0) > 0);
 const isFlat = computed<boolean>(() => props.delta === null || props.delta === 0);
 
-const resolvedTone = computed<Tone>(() => {
+const resolvedTone = computed<Tone | "zinc">(() => {
   if (props.tone !== "auto") {
     return props.tone;
   }

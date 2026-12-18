@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { Deferred, Head, Link, router, useForm } from "@inertiajs/vue3";
 import {
-  ArrowRight,
   Banknote,
   Building2,
-  CalendarClock,
   CheckCircle2,
   ClipboardCheck,
   Download,
@@ -12,7 +10,6 @@ import {
   Hash,
   IdCard,
   Mail,
-  MapPin,
   MoreHorizontal,
   Pencil,
   Phone,
@@ -64,11 +61,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Skeleton from "@/components/ui/skeleton/Skeleton.vue";
-import StatusBadge from "@/components/ui/status-badge/StatusBadge.vue";
 import { useCan } from "@/composables/useCan";
 import { useTableFilters } from "@/composables/useTableFilters";
 import AppLayout from "@/layouts/AppLayout.vue";
-import { formatCurrency, formatNumber } from "@/lib/formatters";
+import { formatNumber } from "@/lib/formatters";
 import {
   activate,
   approveFinal,
@@ -132,7 +128,7 @@ const canReviewMember = computed(
 );
 const createMemberDialogOpen = ref(false);
 const deleteDialogOpen = ref(false);
-const memberPendingDelete = ref<{ id: string | number; name: string } | null>(
+const memberPendingDelete = ref<{ id: number; name: string } | null>(
   null,
 );
 const editMemberDialogOpen = ref(false);
@@ -298,6 +294,28 @@ const kategoriOptions = [
   ...props.options.kategori,
 ];
 
+const advancedFilters = ref(false);
+const activeFilters = computed(() =>
+  (
+    [
+      ["status", statusOptions],
+      ["validation_status", validationStatusOptions],
+      ["jenis_anggota", jenisAnggotaOptions],
+      ["kategori", kategoriOptions],
+    ] as const
+  ).flatMap(([key, options]) => {
+    const value = filters.value[key];
+    return value
+      ? [
+          {
+            key,
+            label:
+              options.find((option) => option.value === value)?.label ?? value,
+          },
+        ]
+      : [];
+  }),
+);
 const breadcrumbs = [
   { title: "Koperasi", href: "#" },
   { title: "Anggota", href: index().url },
@@ -358,20 +376,10 @@ const memberStatusLabel = (status: string): string => {
     case "INACTIVE":
       return "Non-aktif";
     case "RESIGNED":
-      return "Resigned";
+      return "Mengundurkan diri";
     default:
       return status;
   }
-};
-
-const validationStatusLabel = (value: string | null | undefined): string => {
-  if (!value) {
-    return "-";
-  }
-  const match = (props.options.validationStatuses ?? []).find(
-    (option) => option.value === value,
-  );
-  return match?.label ?? value;
 };
 
 const validationStatusShort = (value: string | null | undefined): string => {
@@ -384,7 +392,7 @@ const validationStatusShort = (value: string | null | undefined): string => {
     case "PENDING":
       return "Verifikasi";
     case "PENDING_VALIDATION":
-      return "Approval";
+      return "Persetujuan";
     case "REVISION":
       return "Revisi";
     case "REJECTED":
@@ -505,8 +513,6 @@ const submitReview = (): void => {
 const jenisAnggotaLabel = (value: string) =>
   props.options.jenisAnggota.find((option) => option.value === value)?.label ??
   value;
-const jenisKelaminLabel = (value: string) =>
-  value === "L" ? "Laki-laki" : value === "P" ? "Perempuan" : "-";
 const kategoriLabel = (value: string) =>
   props.options.kategori.find((option) => option.value === value)?.label ??
   value ??
@@ -625,7 +631,7 @@ const kpiCards = computed(() => [
     icon: ClipboardCheck as Component,
     tone: "amber" as Tone,
     href: index().url,
-    meta: `${stats.value.pending_validation ?? 0} menunggu approval · ${stats.value.revision ?? 0} perlu revisi`,
+    meta: `${stats.value.pending_validation ?? 0} menunggu persetujuan · ${stats.value.revision ?? 0} perlu revisi`,
   },
   {
     label: "Ditolak",
@@ -644,7 +650,7 @@ const kpiCards = computed(() => [
     <PageContainer class="max-w-none">
       <!-- HERO -->
       <section
-        class="relative overflow-hidden rounded-2xl border border-emerald-200/60 bg-gradient-to-br from-white via-emerald-50/60 to-sky-50/40 p-6 shadow-sm shadow-emerald-950/5 sm:p-7 dark:border-emerald-900/40 dark:from-zinc-900 dark:via-zinc-900 dark:to-zinc-900"
+        class="relative overflow-hidden rounded-2xl border border-emerald-200/60 bg-gradient-to-br from-white via-emerald-50/60 to-sky-50/40 p-4 shadow-sm shadow-emerald-950/5 sm:p-5 dark:border-emerald-900/40 dark:from-zinc-900 dark:via-zinc-900 dark:to-zinc-900"
       >
         <div
           class="pointer-events-none absolute -right-16 -top-20 size-72 rounded-full bg-emerald-300/20 blur-3xl dark:bg-emerald-500/10"
@@ -665,11 +671,13 @@ const kpiCards = computed(() => [
               Manajemen Keanggotaan
             </span>
             <h1
-              class="text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl dark:text-white"
+              class="text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl dark:text-white"
             >
               Anggota Koperasi
             </h1>
-            <p class="max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">
+            <p
+              class="hidden sm:block max-w-2xl text-sm text-zinc-600 dark:text-zinc-400"
+            >
               Verifikasi, aktivasi, dan kelola data keanggotaan koperasi dalam
               satu tempat. Total
               <span class="font-semibold text-zinc-900 dark:text-zinc-100">{{
@@ -684,7 +692,7 @@ const kpiCards = computed(() => [
               class="inline-flex items-center gap-2 rounded-xl border border-zinc-200 bg-white/80 px-4 py-2.5 text-sm font-semibold text-zinc-700 shadow-sm shadow-zinc-950/5 backdrop-blur transition hover:bg-white hover:shadow-md dark:border-zinc-800 dark:bg-zinc-950/40 dark:text-zinc-200 dark:hover:bg-zinc-900"
             >
               <Download class="size-4" />
-              Export Excel
+              Ekspor Excel
             </a>
             <Link
               v-if="canManageMember"
@@ -692,7 +700,7 @@ const kpiCards = computed(() => [
               class="inline-flex items-center gap-2 rounded-xl border border-zinc-200 bg-white/80 px-4 py-2.5 text-sm font-semibold text-zinc-700 shadow-sm shadow-zinc-950/5 backdrop-blur transition hover:bg-white hover:shadow-md dark:border-zinc-800 dark:bg-zinc-950/40 dark:text-zinc-200 dark:hover:bg-zinc-900"
             >
               <Upload class="size-4" />
-              Import Anggota
+              Impor Anggota
             </Link>
             <Button
               v-if="canManageMember"
@@ -713,18 +721,19 @@ const kpiCards = computed(() => [
           <div aria-live="polite" class="sr-only">
             Memuat statistik anggota koperasi.
           </div>
-          <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <div class="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-5">
             <Skeleton v-for="i in 5" :key="i" class="h-36 rounded-2xl" />
           </div>
         </template>
 
         <section
-          class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5"
+          class="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-5"
           aria-label="Ringkasan anggota"
         >
           <GradientKpiCard
             v-for="card in kpiCards"
             :key="card.label"
+            class="last:col-span-2 xl:last:col-span-1"
             :label="card.label"
             :value="formatNumber(card.value)"
             :meta="card.meta"
@@ -775,39 +784,71 @@ const kpiCards = computed(() => [
                 aria-label="Cari anggota"
               />
             </div>
-            <SelectFilter
-              v-model="filters.status"
-              :options="statusOptions"
-              placeholder="Status"
-              class="w-full shrink-0 sm:w-40"
-            />
-            <SelectFilter
-              v-model="filters.validation_status"
-              :options="validationStatusOptions"
-              placeholder="Validasi"
-              class="w-full shrink-0 sm:w-44"
-            />
-            <SelectFilter
-              v-model="filters.jenis_anggota"
-              :options="jenisAnggotaOptions"
-              placeholder="Jenis"
-              class="w-full shrink-0 sm:w-40"
-            />
-            <SelectFilter
-              v-model="filters.kategori"
-              :options="kategoriOptions"
-              placeholder="Kategori"
-              class="w-full shrink-0 sm:w-40"
-            />
-            <Button
-              variant="ghost"
-              size="sm"
-              class="shrink-0 text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-200"
+            <button
               type="button"
-              @click="resetFilters"
+              class="min-h-11 rounded-md border text-sm font-medium sm:hidden"
+              aria-controls="member-filters"
+              :aria-expanded="advancedFilters"
+              @click="advancedFilters = !advancedFilters"
             >
-              Reset
-            </Button>
+              {{ advancedFilters ? "Tutup filter" : "Filter anggota" }} ({{
+                activeFilters.length
+              }})
+            </button>
+            <div
+              id="member-filters"
+              class="flex-wrap gap-2 sm:contents"
+              :class="advancedFilters ? 'flex' : 'hidden'"
+            >
+              <SelectFilter
+                v-model="filters.status"
+                :options="statusOptions"
+                placeholder="Status"
+                class="w-full shrink-0 sm:w-40"
+              />
+              <SelectFilter
+                v-model="filters.validation_status"
+                :options="validationStatusOptions"
+                placeholder="Validasi"
+                class="w-full shrink-0 sm:w-44"
+              />
+              <SelectFilter
+                v-model="filters.jenis_anggota"
+                :options="jenisAnggotaOptions"
+                placeholder="Jenis"
+                class="w-full shrink-0 sm:w-40"
+              />
+              <SelectFilter
+                v-model="filters.kategori"
+                :options="kategoriOptions"
+                placeholder="Kategori"
+                class="w-full shrink-0 sm:w-40"
+              />
+              <Button
+                variant="ghost"
+                size="sm"
+                class="shrink-0 text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-200"
+                type="button"
+                @click="resetFilters"
+              >
+                Atur ulang
+              </Button>
+            </div>
+            <div
+              v-if="activeFilters.length"
+              class="flex w-full flex-wrap gap-2"
+            >
+              <button
+                v-for="filter in activeFilters"
+                :key="filter.key"
+                type="button"
+                class="rounded-full bg-emerald-50 px-3 py-1 text-sm text-emerald-900 dark:bg-emerald-900 dark:text-emerald-100"
+                :aria-label="'Hapus filter ' + filter.label"
+                @click="filters[filter.key] = ''"
+              >
+                {{ filter.label }} ×
+              </button>
+            </div>
           </div>
         </div>
         <div

@@ -7,14 +7,17 @@ import {
   CheckCircle,
   RefreshCw,
 } from "lucide-vue-next";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import {
   fetchCertificateCompliance,
   fetchMcuCompliance,
 } from "@/api/compliance.ts";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { CertificateComplianceReport, McuComplianceReport } from "@/types";
+type CertificateComplianceReport = Awaited<
+  ReturnType<typeof fetchCertificateCompliance>
+>;
+type McuComplianceReport = Awaited<ReturnType<typeof fetchMcuCompliance>>;
 
 type Props = {
   organizationId?: string;
@@ -43,11 +46,8 @@ const mcuRate = computed(() => {
 
 const overallCompliance = computed(() => {
   if (!certificateReport.value || !mcuReport.value) return 0;
-  const total =
-    certificateReport.value.total_employees + mcuReport.value.total_employees;
-  const compliant =
-    certificateReport.value.compliant_employees +
-    mcuReport.value.compliant_employees;
+  const total = certificateReport.value.total + mcuReport.value.total;
+  const compliant = certificateReport.value.valid + mcuReport.value.up_to_date;
   return total > 0 ? Math.round((compliant / total) * 100) : 0;
 });
 
@@ -70,30 +70,31 @@ let certificatesChart: ChartJS | null = null;
 let mcuChart: ChartJS | null = null;
 
 const fetchReports = async () => {
+  if (loading.value) return;
+  certificatesChart?.destroy();
+  mcuChart?.destroy();
   loading.value = true;
   error.value = null;
   try {
     const [certResponse, mcuResponse] = await Promise.all([
-      fetchCertificateCompliance({ organization_id: props.organizationId }),
-      fetchMcuCompliance({ organization_id: props.organizationId }),
+      fetchCertificateCompliance(),
+      fetchMcuCompliance(),
     ]);
 
     certificateReport.value = certResponse;
     mcuReport.value = mcuResponse;
     lastRefresh.value = new Date();
-
-    if (certificatesChartRef.value && certificatesChart) {
-      updateCertificatesChart();
-    }
-
-    if (mcuChartRef.value && mcuChart) {
-      updateMcuChart();
-    }
   } catch (err) {
     console.error("Failed to fetch compliance reports:", err);
     error.value = "Failed to load compliance data";
   } finally {
     loading.value = false;
+    await nextTick();
+    if (!error.value) {
+      initCharts();
+      updateCertificatesChart();
+      updateMcuChart();
+    }
   }
 };
 
@@ -101,6 +102,7 @@ const initCharts = () => {
   // Initialize Certificate Compliance Chart
   if (certificatesChartRef.value) {
     const ctx = certificatesChartRef.value.getContext("2d");
+    if (!ctx) return;
     certificatesChart = new ChartJS(ctx, {
       type: "doughnut",
       data: {
@@ -131,13 +133,14 @@ const initCharts = () => {
   // Initialize MCU Compliance Chart
   if (mcuChartRef.value) {
     const ctx = mcuChartRef.value.getContext("2d");
+    if (!ctx) return;
     mcuChart = new ChartJS(ctx, {
       type: "doughnut",
       data: {
-        labels: ["Fit", "Fit with Restriction", "Unfit", "No MCU"],
+        labels: ["Aktif", "Segera jatuh tempo", "Terlambat"],
         datasets: [
           {
-            data: [0, 0, 0, 0],
+            data: [0, 0, 0],
             backgroundColor: [
               "#10b981", // green
               "#f59e0b", // yellow
@@ -163,53 +166,38 @@ const initCharts = () => {
 const updateCertificatesChart = () => {
   if (!certificatesChart || !certificateReport.value) return;
 
-  const valid = certificateReport.value.certificates.filter(
-    (c) => c.status === "VALID",
-  ).length;
-  const expired = certificateReport.value.certificates.filter(
-    (c) => c.status === "EXPIRED" || c.status === "REVOKED",
-  ).length;
-  const expiring = certificateReport.value.certificates.filter((c) => {
-    if (c.status !== "VALID") return false;
-    if (!c.expiry_date) return false;
-    const expiryDate = new Date(c.expiry_date);
-    const today = new Date();
-    const daysUntilExpiry = Math.ceil(
-      (expiryDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
-    );
-    return daysUntilExpiry > 0 && daysUntilExpiry <= 60;
-  }).length;
-
-  certificatesChart.data.datasets[0].data = [valid, expiring, expired];
+  const { valid, expiring, expired } = certificateReport.value;
+  certificatesChart.data.datasets[0].data = [
+    Math.max(0, valid - expiring),
+    expiring,
+    expired,
+  ];
   certificatesChart.update();
 };
 
 const updateMcuChart = () => {
   if (!mcuChart || !mcuReport.value) return;
 
-  const fit = mcuReport.value.medical_checkups.filter(
-    (m) => m.result === "FIT",
-  ).length;
-  const withRestriction = mcuReport.value.medical_checkups.filter(
-    (m) => m.result === "FIT_WITH_RESTRICTION",
-  ).length;
-  const unfit = mcuReport.value.medical_checkups.filter(
-    (m) => m.result === "UNFIT",
-  ).length;
-  const totalEmployees =
-    certificateReport.value?.total_employees ?? mcuReport.value.total_employees;
-  const noMcu = totalEmployees - mcuReport.value.total_employees;
-
-  mcuChart.data.datasets[0].data = [fit, withRestriction, unfit, noMcu];
+  const { total, due, overdue } = mcuReport.value;
+  mcuChart.data.datasets[0].data = [
+    Math.max(0, total - due - overdue),
+    due,
+    overdue,
+  ];
   mcuChart.update();
 };
 
+let timer: ReturnType<typeof setInterval> | undefined;
+onUnmounted(() => {
+  clearInterval(timer);
+  certificatesChart?.destroy();
+  mcuChart?.destroy();
+});
 onMounted(() => {
   fetchReports();
-  initCharts();
 
   if (props.refreshInterval > 0) {
-    setInterval(fetchReports, props.refreshInterval);
+    timer = setInterval(fetchReports, props.refreshInterval);
   }
 });
 
@@ -272,9 +260,10 @@ watch(
                   class="inline-flex items-center justify-center rounded-full p-3 mb-2"
                   :class="getComplianceColor(certificateRate)"
                 >
-                  <span class="contents"><component
-                    :is="getComplianceIcon(certificateRate)"
-                    class="h-8 w-8"
+                  <span class="contents"
+                    ><component
+                      :is="getComplianceIcon(certificateRate)"
+                      class="h-8 w-8"
                   /></span>
                 </div>
                 <div
@@ -291,12 +280,12 @@ watch(
             <div class="space-y-3">
               <div class="flex items-center justify-between text-sm">
                 <span class="text-neutral-600 dark:text-neutral-400"
-                  >Total Employees:</span
+                  >Total dokumen:</span
                 >
                 <span
                   class="font-semibold text-neutral-900 dark:text-neutral-100"
                 >
-                  {{ certificateReport.total_employees }}
+                  {{ certificateReport.total }}
                 </span>
               </div>
               <div class="flex items-center justify-between text-sm">
@@ -304,7 +293,7 @@ watch(
                   >Compliant:</span
                 >
                 <span class="font-semibold text-green-600 dark:text-green-400">
-                  {{ certificateReport.compliant_employees }}
+                  {{ certificateReport.valid }}
                 </span>
               </div>
               <div class="flex items-center justify-between text-sm">
@@ -312,7 +301,7 @@ watch(
                   >Non-Compliant:</span
                 >
                 <span class="font-semibold text-red-600 dark:text-red-400">
-                  {{ certificateReport.non_compliant_employees }}
+                  {{ certificateReport.total - certificateReport.valid }}
                 </span>
               </div>
             </div>
@@ -345,7 +334,11 @@ watch(
                   class="inline-flex items-center justify-center rounded-full p-3 mb-2"
                   :class="getComplianceColor(mcuRate)"
                 >
-                  <span class="contents"><component :is="getComplianceIcon(mcuRate)" class="h-8 w-8" /></span>
+                  <span class="contents"
+                    ><component
+                      :is="getComplianceIcon(mcuRate)"
+                      class="h-8 w-8"
+                  /></span>
                 </div>
                 <div
                   class="text-3xl font-bold text-neutral-900 dark:text-neutral-100"
@@ -361,12 +354,12 @@ watch(
             <div class="space-y-3">
               <div class="flex items-center justify-between text-sm">
                 <span class="text-neutral-600 dark:text-neutral-400"
-                  >Total Employees:</span
+                  >Total dokumen:</span
                 >
                 <span
                   class="font-semibold text-neutral-900 dark:text-neutral-100"
                 >
-                  {{ mcuReport.total_employees }}
+                  {{ mcuReport.total }}
                 </span>
               </div>
               <div class="flex items-center justify-between text-sm">
@@ -374,7 +367,7 @@ watch(
                   >Compliant:</span
                 >
                 <span class="font-semibold text-green-600 dark:text-green-400">
-                  {{ mcuReport.compliant_employees }}
+                  {{ mcuReport.up_to_date }}
                 </span>
               </div>
               <div class="flex items-center justify-between text-sm">
@@ -382,7 +375,7 @@ watch(
                   >Non-Compliant:</span
                 >
                 <span class="font-semibold text-red-600 dark:text-red-400">
-                  {{ mcuReport.non_compliant_employees }}
+                  {{ mcuReport.total - mcuReport.up_to_date }}
                 </span>
               </div>
             </div>
@@ -414,9 +407,10 @@ watch(
             class="inline-flex items-center justify-center rounded-full p-4 mb-3"
             :class="getComplianceColor(overallCompliance)"
           >
-            <span class="contents"><component
-              :is="getComplianceIcon(overallCompliance)"
-              class="h-10 w-10"
+            <span class="contents"
+              ><component
+                :is="getComplianceIcon(overallCompliance)"
+                class="h-10 w-10"
             /></span>
           </div>
           <div

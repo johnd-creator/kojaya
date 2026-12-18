@@ -28,7 +28,6 @@ import PageContainer from "@/components/PageContainer.vue";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCurrency, formatNumber } from "@/lib/formatters";
 import { hasAnyPermission } from "@/lib/role-experience";
-import { dashboard as dashboardRoute } from "@/routes";
 import { index as duesIndex } from "@/routes/cooperative/dues";
 import { index as membersIndex } from "@/routes/cooperative/members";
 import { index as resignationsIndex } from "@/routes/cooperative/members/resignations";
@@ -36,6 +35,7 @@ import { index as paymentsIndex } from "@/routes/cooperative/payments";
 import { index as posIndex } from "@/routes/cooperative/pos";
 import { index as posReportsIndex } from "@/routes/cooperative/pos/reports";
 import { index as posProductsIndex } from "@/routes/cooperative/pos-products";
+import { index as cooperativeReportsIndex } from "@/routes/cooperative/reports";
 import type { AdminCooperativeDashboardPayload } from "@/types/dashboard";
 
 type Tone = "emerald" | "amber" | "rose" | "sky" | "violet";
@@ -95,7 +95,9 @@ const formatUpdatedAt = (value: string): string =>
 const reportHref = computed(() =>
   hasAnyPermission(permissions.value, ["view_pos_reports"])
     ? posReportsIndex().url
-    : dashboardRoute().url,
+    : hasAnyPermission(permissions.value, ["view_cooperative_report"])
+      ? cooperativeReportsIndex().url
+      : null,
 );
 
 const kpis = computed<Kpi[]>(() => {
@@ -105,44 +107,46 @@ const kpis = computed<Kpi[]>(() => {
     return [];
   }
 
-  return [
-    {
-      label: "Omzet POS Hari Ini",
-      value: formatCurrency(data.summary.today_sales),
-      meta: `${formatNumber(data.summary.today_transactions)} transaksi hari ini`,
-      href: posIndex().url,
-      icon: Store,
-      tone: "emerald",
-      permissions: ["access_cooperative_pos"],
-    },
-    {
-      label: "Pembayaran Pending",
-      value: formatNumber(data.summary.pending_payments),
-      meta: `${formatCurrency(data.collections.pending_payment_amount)} nilai tertunda`,
-      href: paymentsIndex({ query: { status: "PENDING" } }).url,
-      icon: CreditCard,
-      tone: "amber",
-      permissions: ["manage_cooperative_payment"],
-    },
-    {
-      label: "Tunggakan Iuran Semua Periode",
-      value: formatCurrency(data.summary.unpaid_dues_amount),
-      meta: `${formatNumber(data.work_queue.unpaid_dues)} tagihan perlu follow-up`,
-      href: duesIndex({ query: { period_scope: "all", status: "OPEN" } }).url,
-      icon: ReceiptText,
-      tone: "rose",
-      permissions: ["manage_cooperative_dues"],
-    },
-    {
-      label: "Produk Stok Kritis",
-      value: formatNumber(data.summary.low_stock_products),
-      meta: "Di bawah atau sama dengan stok minimum",
-      href: posProductsIndex({ query: { low_stock: 1 } }).url,
-      icon: Boxes,
-      tone: "sky",
-      permissions: ["manage_pos_products"],
-    },
-  ].filter((kpi) => hasAnyPermission(permissions.value, kpi.permissions));
+  return (
+    [
+      {
+        label: "Omzet POS Hari Ini",
+        value: formatCurrency(data.summary.today_sales),
+        meta: `${formatNumber(data.summary.today_transactions)} transaksi hari ini`,
+        href: posIndex().url,
+        icon: Store,
+        tone: "emerald",
+        permissions: ["access_cooperative_pos"],
+      },
+      {
+        label: "Menunggu verifikasi",
+        value: formatNumber(data.summary.pending_payments),
+        meta: `${formatCurrency(data.collections.pending_payment_amount)} nilai tertunda`,
+        href: paymentsIndex({ query: { status: "PENDING" } }).url,
+        icon: CreditCard,
+        tone: "amber",
+        permissions: ["manage_cooperative_payment"],
+      },
+      {
+        label: "Tunggakan Iuran Semua Periode",
+        value: formatCurrency(data.summary.unpaid_dues_amount),
+        meta: `${formatNumber(data.work_queue.unpaid_dues)} tagihan perlu ditindaklanjuti`,
+        href: duesIndex({ query: { period_scope: "all", status: "OPEN" } }).url,
+        icon: ReceiptText,
+        tone: "rose",
+        permissions: ["manage_cooperative_dues"],
+      },
+      {
+        label: "Produk Stok Kritis",
+        value: formatNumber(data.summary.low_stock_products),
+        meta: "Di bawah atau sama dengan stok minimum",
+        href: posProductsIndex({ query: { low_stock: 1 } }).url,
+        icon: Boxes,
+        tone: "sky",
+        permissions: ["manage_pos_products"],
+      },
+    ] satisfies Kpi[]
+  ).filter((kpi) => hasAnyPermission(permissions.value, kpi.permissions));
 });
 
 const queueItems = computed<QueueItem[]>(() => {
@@ -152,62 +156,64 @@ const queueItems = computed<QueueItem[]>(() => {
     return [];
   }
 
-  return [
-    {
-      label: "Verifikasi anggota baru",
-      description: "Calon anggota menunggu aktivasi status.",
-      count: data.work_queue.pending_members,
-      href: membersIndex({ query: { validation_status: "PENDING" } }).url,
-      permission: ["validate_cooperative_member"],
-      icon: UserCheck,
-      tone: "sky",
-    },
-    {
-      label: "Data anggota perlu revisi",
-      description: "Tinjau catatan revisi dan lengkapi data anggota.",
-      count: data.work_queue.revision_members,
-      href: membersIndex({ query: { validation_status: "REVISION" } }).url,
-      permission: ["validate_cooperative_member"],
-      icon: ClipboardCheck,
-      tone: "violet",
-    },
-    {
-      label: "Approve pembayaran",
-      description: "Periksa bukti dan metode pembayaran agar ledger akurat.",
-      count: data.work_queue.pending_payments,
-      href: paymentsIndex({ query: { status: "PENDING" } }).url,
-      permission: ["manage_cooperative_payment"],
-      icon: ShieldCheck,
-      tone: "amber",
-    },
-    {
-      label: "Tindak lanjut tagihan",
-      description: "Tagihan unpaid atau partial lintas periode perlu ditagih.",
-      count: data.work_queue.unpaid_dues,
-      href: duesIndex({ query: { period_scope: "all", status: "OPEN" } }).url,
-      permission: ["manage_cooperative_dues"],
-      icon: ReceiptText,
-      tone: "rose",
-    },
-    {
-      label: "Pengunduran diri menunggu review",
-      description: "Periksa pengajuan yang membutuhkan tindak lanjut.",
-      count: data.work_queue.pending_resignations ?? 0,
-      href: resignationsIndex({ query: { status: "PENDING" } }).url,
-      permission: ["review_cooperative_resignation"],
-      icon: FileWarning,
-      tone: "violet",
-    },
-    {
-      label: "Restock produk",
-      description: "Produk POS sudah mencapai stok minimum.",
-      count: data.work_queue.low_stock_products,
-      href: posProductsIndex({ query: { low_stock: 1 } }).url,
-      permission: ["manage_pos_products"],
-      icon: PackageCheck,
-      tone: "amber",
-    },
-  ]
+  return (
+    [
+      {
+        label: "Verifikasi anggota baru",
+        description: "Calon anggota menunggu aktivasi status.",
+        count: data.work_queue.pending_members,
+        href: membersIndex({ query: { validation_status: "PENDING" } }).url,
+        permission: ["validate_cooperative_member"],
+        icon: UserCheck,
+        tone: "sky",
+      },
+      {
+        label: "Data anggota perlu revisi",
+        description: "Tinjau catatan revisi dan lengkapi data anggota.",
+        count: data.work_queue.revision_members,
+        href: membersIndex({ query: { validation_status: "REVISION" } }).url,
+        permission: ["validate_cooperative_member"],
+        icon: ClipboardCheck,
+        tone: "violet",
+      },
+      {
+        label: "Verifikasi pembayaran",
+        description: "Periksa bukti dan metode pembayaran agar ledger akurat.",
+        count: data.work_queue.pending_payments,
+        href: paymentsIndex({ query: { status: "PENDING" } }).url,
+        permission: ["manage_cooperative_payment"],
+        icon: ShieldCheck,
+        tone: "amber",
+      },
+      {
+        label: "Tindak lanjut tagihan",
+        description: "Tinjau tagihan yang belum lunas dari semua periode.",
+        count: data.work_queue.unpaid_dues,
+        href: duesIndex({ query: { period_scope: "all", status: "OPEN" } }).url,
+        permission: ["manage_cooperative_dues"],
+        icon: ReceiptText,
+        tone: "rose",
+      },
+      {
+        label: "Pengunduran diri menunggu peninjauan",
+        description: "Periksa pengajuan yang membutuhkan tindak lanjut.",
+        count: data.work_queue.pending_resignations ?? 0,
+        href: resignationsIndex({ query: { status: "PENDING" } }).url,
+        permission: ["review_cooperative_resignation"],
+        icon: FileWarning,
+        tone: "violet",
+      },
+      {
+        label: "Isi ulang stok",
+        description: "Produk POS sudah mencapai stok minimum.",
+        count: data.work_queue.low_stock_products,
+        href: posProductsIndex({ query: { low_stock: 1 } }).url,
+        permission: ["manage_pos_products"],
+        icon: PackageCheck,
+        tone: "amber",
+      },
+    ] satisfies QueueItem[]
+  )
     .filter((item) => hasAnyPermission(permissions.value, item.permission))
     .filter((item) => item.count > 0);
 });
@@ -243,7 +249,7 @@ const collectionStats = computed(() => {
       value: formatCurrency(data?.collections.paid ?? 0),
     },
     {
-      label: "Outstanding",
+      label: "Belum lunas",
       value: formatCurrency(data?.collections.outstanding ?? 0),
     },
   ];
@@ -255,7 +261,7 @@ const collectionStats = computed(() => {
     <Head title="Dashboard Koperasi" />
 
     <section
-      class="relative overflow-hidden rounded-2xl border border-emerald-200/60 bg-gradient-to-br from-white via-emerald-50/60 to-sky-50/40 p-6 shadow-sm shadow-emerald-950/5 sm:p-7 dark:border-emerald-900/40 dark:from-zinc-900 dark:via-zinc-900 dark:to-zinc-900"
+      class="relative overflow-hidden rounded-2xl border border-emerald-200/60 bg-gradient-to-br from-white via-emerald-50/60 to-sky-50/40 p-4 shadow-sm shadow-emerald-950/5 sm:p-5 dark:border-emerald-900/40 dark:from-zinc-900 dark:via-zinc-900 dark:to-zinc-900"
       aria-labelledby="cooperative-dashboard-title"
     >
       <div
@@ -278,11 +284,13 @@ const collectionStats = computed(() => {
           </span>
           <h1
             id="cooperative-dashboard-title"
-            class="text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl dark:text-white"
+            class="text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl dark:text-white"
           >
             Dashboard Koperasi
           </h1>
-          <p class="max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">
+          <p
+            class="hidden sm:block max-w-2xl text-sm text-zinc-600 dark:text-zinc-400"
+          >
             Prioritas kerja hari ini, kas iuran, POS toko, stok, dan ringkasan
             keputusan manajemen — semua di satu tempat.
           </p>
@@ -303,9 +311,10 @@ const collectionStats = computed(() => {
           />
           <div class="flex items-center gap-2 text-zinc-600 dark:text-zinc-300">
             <CalendarClock class="size-4 text-emerald-600" aria-hidden="true" />
-            <span>Update {{ formatUpdatedAt(generatedAt) }}</span>
+            <span>Diperbarui {{ formatUpdatedAt(generatedAt) }}</span>
           </div>
           <Link
+            v-if="reportHref"
             :href="reportHref"
             class="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white shadow-sm shadow-emerald-950/15 transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
           >
@@ -317,7 +326,7 @@ const collectionStats = computed(() => {
     </section>
 
     <section
-      class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      class="grid gap-2 sm:gap-4 grid-cols-2 xl:grid-cols-4"
       aria-label="Ringkasan KPI operasional"
     >
       <GradientKpiCard
@@ -338,8 +347,12 @@ const collectionStats = computed(() => {
         class="self-start overflow-hidden border-zinc-200/80 bg-white/95 shadow-sm shadow-zinc-950/5 xl:col-span-2 dark:border-zinc-800/80 dark:bg-zinc-900/80"
       >
         <SectionHeader
-          title="Prioritas Hari Ini"
-          description="Antrian kerja yang paling memengaruhi operasional koperasi."
+          :title="
+            queueItems.length
+              ? `Prioritas Hari Ini · ${queueItems.length} kategori`
+              : 'Prioritas Hari Ini'
+          "
+          description="Antrean kerja yang paling memengaruhi operasional koperasi."
           :icon="CalendarClock"
           tone="amber"
           :href="queueItems[0]?.href"

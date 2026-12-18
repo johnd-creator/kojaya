@@ -9,15 +9,13 @@ import {
   RefreshCw,
 } from "lucide-vue-next";
 import { computed, onMounted, ref } from "vue";
-import {
-  fetchNonCompliantEmployees,
-  exportComplianceReport,
-} from "@/api/compliance.ts";
+import { fetchNonCompliantEmployees } from "@/api/compliance.ts";
 import CertificateBadge from "@/components/Status/CertificateBadge.vue";
 import McuBadge from "@/components/Status/McuBadge.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import reports from "@/actions/App/Http/Controllers/ReportController";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -46,7 +44,7 @@ const filters = ref<{
 });
 
 const loading = ref(false);
-const exporting = ref(false);
+defineProps<{ projectId?: number }>();
 const employees = ref<NonCompliantEmployee[]>([]);
 const total = ref(0);
 
@@ -76,26 +74,20 @@ const filteredEmployees = computed(() => {
 const fetchEmployees = async () => {
   loading.value = true;
   try {
-    const response = await fetchNonCompliantEmployees({
-      type: filters.value.type === "all" ? undefined : filters.value.type,
-    });
-    employees.value = response.data;
+    const response = await fetchNonCompliantEmployees();
+    employees.value = response.data.map((employee) => ({
+      id: String(employee.id),
+      name: [employee.first_name, employee.last_name].filter(Boolean).join(" "),
+      certificate_issues: Number(employee.valid_certificates)
+        ? []
+        : ["Tidak ada sertifikat aktif"],
+      mcu_issues: employee.next_mcu_date ? [] : ["MCU perlu diperbarui"],
+    }));
     total.value = response.total;
   } catch (error) {
     console.error("Failed to fetch non-compliant employees:", error);
   } finally {
     loading.value = false;
-  }
-};
-
-const handleExport = async (type: "certificate" | "mcu") => {
-  exporting.value = true;
-  try {
-    await exportComplianceReport(type);
-  } catch (error) {
-    console.error("Failed to export report:", error);
-  } finally {
-    exporting.value = false;
   }
 };
 
@@ -115,7 +107,7 @@ const hasIssues = (employee: NonCompliantEmployee): boolean => {
   const certIssues =
     employee.certificate_issues && employee.certificate_issues.length > 0;
   const mcuIssues = employee.mcu_issues && employee.mcu_issues.length > 0;
-  return certIssues || mcuIssues;
+  return Boolean(certIssues || mcuIssues);
 };
 
 onMounted(() => {
@@ -337,24 +329,18 @@ onMounted(() => {
             <span class="text-sm text-neutral-500 dark:text-neutral-400">
               Showing {{ filteredEmployees.length }} of {{ total }} employees
             </span>
-            <Button
-              variant="outline"
-              size="sm"
-              :disabled="exporting"
-              @click="handleExport('certificate')"
+            <Button v-if="projectId" as-child variant="outline" size="sm">
+              <a :href="reports.certificateCompliance.url(projectId)"
+                ><Download class="mr-2 h-4 w-4" />
+                Export Certificates
+              </a></Button
             >
-              <Download class="mr-2 h-4 w-4" />
-              Export Certificates
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              :disabled="exporting"
-              @click="handleExport('mcu')"
+            <Button v-if="projectId" as-child variant="outline" size="sm">
+              <a :href="reports.mcuCompliance.url(projectId)"
+                ><Download class="mr-2 h-4 w-4" />
+                Export MCU
+              </a></Button
             >
-              <Download class="mr-2 h-4 w-4" />
-              Export MCU
-            </Button>
           </div>
         </div>
       </CardContent>

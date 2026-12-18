@@ -166,7 +166,7 @@ test("payment proof tabs, cancellation and approval errors on desktop/tablet/mob
       await cancelButtons.first().waitFor();
       assert.equal(await cancelButtons.count(), 2);
       const approveButton = page
-        .getByRole("button", { name: "Approve pembayaran", exact: true })
+        .getByRole("button", { name: "Setujui pembayaran", exact: true })
         .first();
       const approveSize = await approveButton.boundingBox();
       const cancelSize = await cancelButtons.first().boundingBox();
@@ -215,9 +215,11 @@ test("payment proof tabs, cancellation and approval errors on desktop/tablet/mob
       assert.deepEqual(requests, [{ reason: "Duplikat transfer sintetis" }]);
       assert.equal(await cancelButtons.count(), 1);
       await page
-        .getByRole("button", { name: "Approve pembayaran", exact: true })
+        .getByRole("button", { name: "Setujui pembayaran", exact: true })
         .first()
         .click();
+      await dialog.getByText(/Synthetic member 2/).waitFor();
+      await dialog.getByRole("button", { name: "Setujui pembayaran" }).click();
       await page
         .getByRole("alert")
         .filter({ hasText: "Tagihan sudah lunas" })

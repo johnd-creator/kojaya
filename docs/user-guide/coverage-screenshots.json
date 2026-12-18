@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "source_commit": "e88d77c626e04af42e8df0d77b669103aface7b5",
-  "generated_at": "2026-10-28T12:24:39.408Z",
+  "source_commit": "7dc2cd1cc8e5103385fc6091623bf71c05f437e3",
+  "generated_at": "2026-12-18T07:03:37.601Z",
   "counts": {
     "copied": 0,
-    "updated": 0,
-    "unchanged": 12,
+    "updated": 12,
+    "unchanged": 0,
     "missing": 0,
     "broken": 0
   },
@@ -16,7 +16,7 @@
       "source": "tests/visual/baselines/desktop/member-portal--member--default.png",
       "viewport": "desktop",
       "destination": "public/docs/user-guide/screens/desktop/anggota-portal-overview-desktop.png",
-      "status": "unchanged",
+      "status": "updated",
       "detail": null
     },
     {
@@ -24,7 +24,7 @@
       "source": "tests/visual/baselines/desktop/dues-payments-ledger--payments--default.png",
       "viewport": "desktop",
       "destination": "public/docs/user-guide/screens/desktop/anggota-payment-flow-desktop.png",
-      "status": "unchanged",
+      "status": "updated",
       "detail": null
     },
     {
@@ -32,7 +32,7 @@
       "source": "tests/visual/baselines/desktop/member-portal--loans--default.png",
       "viewport": "desktop",
       "destination": "public/docs/user-guide/screens/desktop/anggota-loan-flow-desktop.png",
-      "status": "unchanged",
+      "status": "updated",
       "detail": null
     },
     {
@@ -40,7 +40,7 @@
       "source": "tests/visual/baselines/mobile/member-portal--loans--default.png",
       "viewport": "mobile",
       "destination": "public/docs/user-guide/screens/mobile/anggota-loan-flow-mobile.png",
-      "status": "unchanged",
+      "status": "updated",
       "detail": null
     },
     {
@@ -48,7 +48,7 @@
       "source": "tests/visual/baselines/desktop/dashboard--dashboard--admin-koperasi.png",
       "viewport": "desktop",
       "destination": "public/docs/user-guide/screens/desktop/admin-koperasi-operational-dashboard-desktop.png",
-      "status": "unchanged",
+      "status": "updated",
       "detail": null
     },
     {
@@ -56,7 +56,7 @@
       "source": "tests/visual/baselines/desktop/loans--index--admin-default.png",
       "viewport": "desktop",
       "destination": "public/docs/user-guide/screens/desktop/admin-koperasi-loan-types-desktop.png",
-      "status": "unchanged",
+      "status": "updated",
       "detail": null
     },
     {
@@ -64,7 +64,7 @@
       "source": "tests/visual/baselines/desktop/pos-inventory--index--default.png",
       "viewport": "desktop",
       "destination": "public/docs/user-guide/screens/desktop/admin-koperasi-pos-inventory-desktop.png",
-      "status": "unchanged",
+      "status": "updated",
       "detail": null
     },
     {
@@ -72,7 +72,7 @@
       "source": "tests/visual/baselines/desktop/dues-payments-ledger--payments--default.png",
       "viewport": "desktop",
       "destination": "public/docs/user-guide/screens/desktop/admin-koperasi-payment-queue-desktop.png",
-      "status": "unchanged",
+      "status": "updated",
       "detail": null
     },
     {
@@ -80,7 +80,7 @@
       "source": "tests/visual/baselines/desktop/loans--loans--admin-default.png",
       "viewport": "desktop",
       "destination": "public/docs/user-guide/screens/desktop/manajer-loan-review-desktop.png",
-      "status": "unchanged",
+      "status": "updated",
       "detail": null
     },
     {
@@ -88,7 +88,7 @@
       "source": "tests/visual/baselines/desktop/dashboard--dashboard--admin-koperasi.png",
       "viewport": "desktop",
       "destination": "public/docs/user-guide/screens/desktop/manajer-financial-monitoring-desktop.png",
-      "status": "unchanged",
+      "status": "updated",
       "detail": null
     },
     {
@@ -96,7 +96,7 @@
       "source": "tests/visual/baselines/desktop/loans--loans--default.png",
       "viewport": "desktop",
       "destination": "public/docs/user-guide/screens/desktop/pengurus-loan-approval-desktop.png",
-      "status": "unchanged",
+      "status": "updated",
       "detail": null
     },
     {
@@ -104,7 +104,7 @@
       "source": "tests/visual/baselines/desktop/dashboard--dashboard--admin-koperasi.png",
       "viewport": "desktop",
       "destination": "public/docs/user-guide/screens/desktop/pengurus-shu-and-governance-desktop.png",
-      "status": "unchanged",
+      "status": "updated",
       "detail": null
     }
   ]

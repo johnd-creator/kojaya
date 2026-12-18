@@ -6,6 +6,11 @@
 **Current Status:** Internal Alpha / Active Development
 **Last Updated:** October 28, 2026
 
+## 2026-12-18 - Rilis v1.0.3
+
+- Versi bawaan aplikasi menjadi `1.0.3`. Login dan sidebar membaca versi yang sama melalui Inertia. Deployment yang menetapkan `APP_VERSION` perlu menggunakan `1.0.3` dan membangun ulang cache konfigurasi bila diaktifkan.
+- Rilis mencakup perbaikan UI/UX PR #128, penyelarasan tipe TypeScript, dan baseline visual Ubuntu yang ditinjau. Nomor versi ini mengikuti pilihan pemilik aplikasi.
+
 ## 2026-12-18 - Dashboard per peran dan laporan koperasi
 
 - Dashboard menyesuaikan prioritas dan pintasan dengan peran serta izin. Beranda Kojayaku menampilkan transaksi terbaru dan mengikuti pilihan untuk menyamarkan nominal.

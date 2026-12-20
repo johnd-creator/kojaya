@@ -42,8 +42,8 @@ All notable changes to the Kojaya application are documented here.
   prevent duplicate groups; changed previews and incorrect totals are rejected.
 - Printable group receipt, private optional transfer proof, and authorized
   whole-group cancellation. Refunding cash/bank funds remains a separate process.
-- This is an unreleased source candidate. No v1.1.0 tag, published GitHub release,
-  production migration, or deployment is implied by this changelog entry.
+- Publishing a tag/release does not deploy the application. Apply the reviewed
+  forward migration and set APP_VERSION=1.1.0 during a separate deployment.
 - Once groups have been posted, an application-only rollback to older code needs
   review: older versions do not enforce whole-group correction guards. Preserve
   schema, audit history and allocation integrity; prefer a reviewed forward fix.

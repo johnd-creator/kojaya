@@ -48,6 +48,7 @@ on:
       - 'tests/visual/**'
       - 'tests/node/*workspace-ui.test.mjs'
       - 'tests/node/payment-approval-ui.test.mjs'
+      - 'tests/node/advance-payment-flow.test.mjs'
       - 'docs/user-guide/**'
       - 'public/docs/user-guide/**'
       - 'resources/docs/user-guide/**'
@@ -200,6 +201,7 @@ jobs:
           tests/node/cooperative-workspace-ui.test.mjs
           tests/node/operational-workspace-ui.test.mjs
           tests/node/payment-approval-ui.test.mjs
+          tests/node/advance-payment-flow.test.mjs
 
       - name: Run global setup lifecycle tests
         run: npm run ui:test-global-setup

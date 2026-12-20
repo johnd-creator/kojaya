@@ -3209,3 +3209,39 @@ devices. Existing request and response fields do not change.
 ## Member company codes and imported numbers
 
 Member company categories accept IP, CDB, KOP, IPS (Indonesia Power Services), and GS (PLN Generation Services). These values are used in company_code during import and kategori in member management. Imported member_number accepts KOP- or KJY- followed by at least three digits. Blank imported numbers continue to use the global KOP sequence. The prefix does not determine the company or change organization scoping.
+
+## Advance monthly dues — v1.1.0
+
+Staff web routes under `/cooperative/dues/advance` require both
+`manage_cooperative_dues` and `manage_cooperative_payment`. They do not change
+the `/api/v1` member contract. Android-specific group UI is outside this change.
+
+- `GET /`: form, searchable active members, monthly savings types, paginated groups.
+- `POST /preview`: JSON input `cooperative_member_id`,
+  `cooperative_contribution_type_id`, `start_period` (`YYYY-MM`), `months` (1–12).
+  Returns calendar rows, amounts in integer cents, `total_cents`, outside open
+  invoice count, and a snapshot fingerprint. Preview creates no financial rows.
+- `POST /`: the selection plus `snapshot`, UUID `idempotency_key`, exact decimal
+  `amount`, `paid_at` (`YYYY-MM-DD`, not future), `payment_method` (`CASH` or
+  `TRANSFER`), optional `reference_no`, `notes`, and private `proof` (JPG/PNG/PDF,
+  at most 4 MB). One transaction validates the current snapshot, prepares only
+  missing selected invoices, and posts child payments through the existing
+  service. Identical retries return the same group; changed payloads are rejected.
+- `GET /{advance}`: printable group receipt and child references. Private storage
+  paths and retry fingerprints are not exposed in the Inertia payload.
+- `GET /{advance}/proof`: scoped private download, unavailable when no proof exists.
+- `POST /{advance}/cancel`: required `reason`; uses the existing System Admin
+  ledger-correction authority, validates every allocation, and cancels the whole
+  group atomically. A cash/bank refund is a separate operational action.
+
+Already-paid periods are skipped without extending the range. Partial invoices
+contribute their remainder; other open invoices are reported rather than paid
+implicitly. Locked periods, inactive members, changed totals, and pending payments
+for an allocated invoice block execution. Ledger `posted_at` and payment `paid_at`
+retain the actual receipt date; ledger `period` retains the invoice month. Group
+records are a grouping layer and must not be summed as extra cash receipts.
+
+This does not submit/cancel debit instructions to a bank. The existing open-dues
+list excludes paid invoices; reconcile any bank file already sent operationally.
+The Kotlin reference repository was unavailable in this Windows workspace, so
+native rendering of the unchanged per-invoice payment history remains unverified.

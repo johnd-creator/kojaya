@@ -1,5 +1,14 @@
 # KojayaPro & Kojayaku - Development Log
 
+## 2026-12-20 - Kandidat v1.1.0: pembayaran beberapa periode
+
+- Menambah preview dan kelompok penerimaan iuran bulanan 1–12 bulan dengan alokasi per invoice, idempotency key, nominal tepat, dan tanggal penerimaan terpisah dari periode iuran.
+- Reuse approval, ledger, receipt dan scope organisasi existing. Kelompok tidak menjadi tambahan posting kas. Pembatalan utuh mengikuti otorisasi koreksi ledger, dengan histori payment/audit tetap tersimpan.
+- Bukti transfer tersimpan privat. Invoice lunas tetap dipakai generator bulanan; tagihan di luar rentang tidak dilunasi diam-diam.
+- Versi sumber kandidat 1.1.0; belum berarti tag, GitHub Release, atau deployment telah dilakukan. Jangan menjalankan migrasi kandidat pada database bersama tanpa pemeriksaan dan persetujuan deployment yang sesuai.
+- Validasi lokal: regresi pembayaran/iuran 55 tes (429 assertion), suite PostgreSQL terisolasi 13 tes (166 assertion, termasuk dua proses bersamaan), scope/domain 11 tes (82 assertion), build/type-check, dan browser desktop/mobile lulus. Pemeriksaan form memakai axe; workspace existing dicek pada 1440/1280/768/390 px. Angka antar-suite dapat mencakup skenario yang sama.
+- PostgreSQL lokal `127.0.0.1:5432` belum dapat dihubungi saat pemeriksaan status; migrasi kandidat belum diterapkan ke `kojaya_erp`. Tes tidak menggunakan database tersebut.
+
 ## 2026-12-18 - Nomor dan perusahaan anggota pada impor
 
 - Impor menerima nomor KOP- dan KJY- dengan sedikitnya tiga digit. Nomor kosong tetap menggunakan urutan otomatis KOP-.

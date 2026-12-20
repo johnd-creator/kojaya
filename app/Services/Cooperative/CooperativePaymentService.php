@@ -487,6 +487,10 @@ class CooperativePaymentService
                 fn (CooperativePayment $payment): bool => $payment->status === 'APPROVED' && $payment->reconciled_at === null,
             );
 
+            if ($payments->contains(fn (CooperativePayment $payment): bool => $payment->cooperative_advance_payment_id !== null)) {
+                throw ValidationException::withMessages(['payment' => 'Batalkan melalui kelompok pembayaran beberapa bulan agar seluruh alokasi tetap konsisten.']);
+            }
+
             if ($payments->isEmpty()) {
                 return 0;
             }
@@ -594,6 +598,10 @@ class CooperativePaymentService
             ->lockForUpdate()
             ->with(['invoice', 'contributionType', 'receipt'])
             ->findOrFail($entry->cooperative_payment_id);
+
+        if ($payment->cooperative_advance_payment_id !== null) {
+            throw ValidationException::withMessages(['ledger_entry' => 'Koreksi pembayaran ini melalui kelompok pembayaran beberapa bulan.']);
+        }
 
         if ($payment->status !== 'APPROVED') {
             throw ValidationException::withMessages([

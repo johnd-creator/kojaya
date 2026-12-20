@@ -1,5 +1,27 @@
 # Kojaya ERP - Architecture Decision Records (ADR)
 
+## Advance monthly dues groups — v1.1.0 candidate
+
+One group represents a single operational cash/transfer receipt and references
+existing per-invoice payments. It is not a second cash ledger. Existing payment
+approval continues to own invoice balance updates, receipt issuance, ledger
+posting, and notification outboxes. The actual receipt date stays in `paid_at`
+and ledger `posted_at`; invoice obligation month stays in ledger `period`.
+
+Preview is read-only and uses an optimistic snapshot. Execution revalidates the
+selection inside one transaction, serializing the organization retry namespace
+and member invoices. The organization/idempotency-key constraint complements
+locking; changed payloads on an existing key are refused. Paid periods are skipped
+within the requested calendar range; no implicit FIFO allocation to other months.
+
+Whole-group correction reuses the existing System Admin ledger correction
+authority and service behavior, including void payment/audit history and invoice
+balance restoration. Standalone correction of grouped child payments is blocked.
+Database rollback restores all group allocations together; receipt files removed
+by the existing correction service are buffered and restored if the transaction
+fails. Cash/bank refunds remain outside this operation. Kotlin group UI and
+automatic bank debit execution are outside the web-admin feature.
+
 ## 🎯 ADR-003: Playwright Chromium sebagai Web UI Audit Foundation
 
 **Status:** ✅ Accepted

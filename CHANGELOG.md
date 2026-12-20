@@ -30,6 +30,24 @@ All notable changes to the Kojaya application are documented here.
   critical, high, and unknown advisories are cleared, with medium/low residual
   risk documented in the release-readiness report.
 
+## [1.1.0] - 2026-12-21
+
+### Advance monthly dues
+
+- Staff preview and record one cash/manual-transfer receipt for 1–12 selected
+  monthly dues periods. Existing paid periods are skipped within the same range;
+  partial invoices contribute only their remaining amounts.
+- Organization-scoped payment groups link invoice payments, existing ledger
+  postings, and receipts. Groups are not additional cash postings. Retry keys
+  prevent duplicate groups; changed previews and incorrect totals are rejected.
+- Printable group receipt, private optional transfer proof, and authorized
+  whole-group cancellation. Refunding cash/bank funds remains a separate process.
+- This is an unreleased source candidate. No v1.1.0 tag, published GitHub release,
+  production migration, or deployment is implied by this changelog entry.
+- Once groups have been posted, an application-only rollback to older code needs
+  review: older versions do not enforce whole-group correction guards. Preserve
+  schema, audit history and allocation integrity; prefer a reviewed forward fix.
+
 ## [0.1.0] - 2026-07-17
 
 ### Added

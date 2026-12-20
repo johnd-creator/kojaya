@@ -13,6 +13,7 @@ class CooperativePayment extends Model
     use HasApprovalLog;
 
     protected $fillable = [
+        'cooperative_advance_payment_id',
         'cooperative_member_id',
         'cooperative_dues_invoice_id',
         'cooperative_contribution_type_id',

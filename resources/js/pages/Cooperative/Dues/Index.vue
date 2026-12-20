@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { Deferred, Head, Link, router, useForm } from "@inertiajs/vue3";
+import {
+  Deferred,
+  Head,
+  Link,
+  router,
+  useForm,
+  usePage,
+} from "@inertiajs/vue3";
 import { useDebounceFn } from "@vueuse/core";
 import {
   CheckCircle2,
@@ -41,11 +48,19 @@ import {
 import AppLayout from "@/layouts/AppLayout.vue";
 import { formatCurrency, formatNumber } from "@/lib/formatters";
 import { index, markPaid, markUnpaid } from "@/routes/cooperative/dues";
+import { index as advancePayments } from "@/routes/cooperative/dues/advance";
 import { edit as editSavings } from "@/routes/settings/savings";
 
 type Tone = "emerald" | "amber" | "rose" | "sky" | "violet" | "zinc";
 
 const emptyValue = "__all__";
+const advancePage = usePage();
+const canAdvance = computed(
+  () =>
+    (
+      advancePage.props.auth as { permissions?: string[] }
+    )?.permissions?.includes("manage_cooperative_payment") ?? false,
+);
 
 const props = defineProps<{
   bankCollectionWindow: {
@@ -628,7 +643,15 @@ const kpiCards = computed(() => [
             >Saring berdasarkan cakupan periode, status, anggota, atau jenis
             iuran. Buka Filter Tagihan untuk pilihan lainnya.</InfoTooltip
           >
-          <div class="ml-auto flex items-center gap-2">
+          <div
+            class="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2"
+          >
+            <Link
+              v-if="canAdvance"
+              :href="advancePayments.url()"
+              class="rounded-md border px-3 py-2 text-sm"
+              >Bayar beberapa bulan</Link
+            >
             <span
               v-if="summary.selectedCount > 0"
               class="hidden text-xs tabular-nums text-zinc-500 lg:inline dark:text-zinc-400"

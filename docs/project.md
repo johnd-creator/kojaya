@@ -7,7 +7,7 @@
 - **Kojayaku** - Aplikasi Anggota untuk cek simpanan, pinjaman, poin, transaksi
 
 **Type:** Integrated Cooperative Management System
-**Version:** 1.0.3
+**Version:** 1.1.0 (source; deployment is tracked separately)
 **Status:** Internal Alpha / Active Development
 **Start Date:** February 2026
 **Repository:** https://github.com/johnd-creator/kojaya.git
@@ -20,9 +20,11 @@ Legacy ERP or external integrations. Document 08 defines the roadmap from this
 internal-alpha baseline toward operationally verified `v0.1.x` and a scoped
 `v0.2.0` internal beta.
 
-The software release is `v1.0.3`, following `v1.0.2`. Set `APP_VERSION=1.0.3`
-for that build. The login footer and sidebar footer share this configured
-version through Inertia. The default application version is `1.0.3`.
+The deployed baseline is `v1.0.3`. The current source version is `v1.1.0`
+for advance monthly dues payments; this does not mean its tag, GitHub Release,
+or deployment exists. Set `APP_VERSION=1.1.0` only for the reviewed new build.
+The login footer and sidebar footer share this configured version through
+Inertia. The default source application version is `1.1.0`.
 After changing the configured version, rebuild the configuration cache if
 enabled. Create the annotated tag on the release commit and push it alongside
 the reviewed release. A local tag alone does not publish a GitHub release.

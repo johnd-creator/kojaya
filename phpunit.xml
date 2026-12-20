@@ -21,6 +21,7 @@
             <exclude>tests/Feature/Backup/PostgresRestoreDrillTest.php</exclude>
             <exclude>tests/Feature/Database/CooperativeLedgerMetadataMigrationRollbackTest.php</exclude>
             <exclude>tests/Feature/Cooperative/MemberImportConcurrencyTest.php</exclude>
+            <exclude>tests/Feature/Cooperative/AdvancePaymentConcurrencyTest.php</exclude>
             <exclude>tests/Feature/Auth/Sso/GoogleSsoMemberMatchingConcurrencyTest.php</exclude>
         </testsuite>
     </testsuites>

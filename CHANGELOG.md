@@ -30,6 +30,34 @@ All notable changes to the Kojaya application are documented here.
   critical, high, and unknown advisories are cleared, with medium/low residual
   risk documented in the release-readiness report.
 
+## [1.1.1] - 2026-12-21
+
+### Fixed
+
+- Staff payment lists expose cancellation for manual QRIS submissions with
+  private proof, PENDING status and no gateway identity, matching the existing
+  cancellation service. Organization authorization, audit history and financial
+  safeguards remain enforced; cancellation does not settle invoices.
+
+### Added
+
+- Member profile/dashboard API responses include read-only membership type
+  codes and labels (AB/ALB) for Android profile and member-card displays.
+- Member proof submission accepts manual QRIS alongside transfer. Uploads stay
+  private and PENDING until staff approval; status polling recognizes the
+  manual review outcome. These changes were merged through PR #134/#135 after
+  v1.1.0 and are included in this release.
+
+### Security
+
+- Update the locked phpseclib dependency from 3.0.59 to 3.0.60 to resolve
+  newly published dependency audit advisories. Dependency constraints and
+  audit thresholds are unchanged.
+
+This release requires no new migration compared with v1.1.0. Set
+`APP_VERSION=1.1.1` during deployment and rebuild the configuration cache.
+Tag/release publication and QA/production deployment are separate operations.
+
 ## [1.1.0] - 2026-12-21
 
 ### Advance monthly dues

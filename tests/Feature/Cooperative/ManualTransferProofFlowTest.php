@@ -238,6 +238,58 @@ class ManualTransferProofFlowTest extends TestCase
         $this->assertSame(1, $payment->approvalLogs()->count());
     }
 
+    public function test_manual_qris_can_be_cancelled_from_staff_ui_without_settling_invoice(): void
+    {
+        $id = $this->postJson('/api/v1/member/payments/proof', [...$this->payload(), 'payment_method' => 'QRIS'])
+            ->assertCreated()->json('data.id');
+        $payment = CooperativePayment::findOrFail($id);
+        $path = $payment->proof_path;
+        $foreign = User::factory()->create(['organization_id' => Organization::factory()->create()->id]);
+        $foreign->assignRole('Admin Koperasi');
+        $this->actingAs($foreign)->post(route('cooperative.payments.cancel', $id), ['reason' => 'Forbidden'])->assertForbidden();
+
+        $this->actingAs($this->admin)->get(route('cooperative.payments.index'))->assertOk()
+            ->assertInertia(fn ($page) => $page->where('payments.data.0.can_cancel', true));
+        $this->post(route('cooperative.payments.cancel', $id), ['reason' => 'Bukti QRIS duplikat.'])->assertSessionHasNoErrors();
+        $this->assertSame('VOID', $payment->fresh()->status);
+        $this->assertSame($path, $payment->proof_path);
+        Storage::disk('local')->assertExists($path);
+        $this->assertSame('UNPAID', $this->invoice->fresh()->status);
+        $this->assertEquals(0, $this->invoice->paid_amount);
+        $this->assertSame(0, CooperativeLedgerEntry::query()->count());
+        $this->assertSame(0, CooperativeReceipt::query()->count());
+        $this->assertSame(1, AuditLog::query()->where('action', 'payment.pending_cancelled')->count());
+        $this->post(route('cooperative.payments.cancel', $id), ['reason' => 'Retry'])->assertSessionHasErrors('reason');
+        $this->assertSame(1, $payment->approvalLogs()->count());
+
+        Sanctum::actingAs($this->owner, ['member:read']);
+        $this->getJson("/api/v1/member/payments/{$id}/status")->assertOk()
+            ->assertJsonPath('data.is_paid', false)->assertJsonPath('data.is_failed', true)->assertJsonPath('data.is_terminal', true);
+    }
+
+    public function test_qris_without_proof_or_with_gateway_identity_has_no_cancel_action(): void
+    {
+        $id = $this->postJson('/api/v1/member/payments/proof', [...$this->payload(), 'payment_method' => 'QRIS'])
+            ->assertCreated()->json('data.id');
+        $payment = CooperativePayment::findOrFail($id);
+        $path = $payment->proof_path;
+        $this->actingAs($this->admin);
+
+        foreach ([
+            ['proof_path' => null, 'gateway_provider' => null, 'gateway_reference' => null],
+            ['proof_path' => $path, 'gateway_provider' => 'MIDTRANS', 'gateway_reference' => null],
+            ['proof_path' => $path, 'gateway_provider' => null, 'gateway_reference' => 'synthetic-gateway-reference'],
+        ] as $attributes) {
+            $payment->forceFill($attributes)->save();
+            $this->get(route('cooperative.payments.index'))->assertOk()
+                ->assertInertia(fn ($page) => $page->where('payments.data.0.can_cancel', false));
+            $this->post(route('cooperative.payments.cancel', $id), ['reason' => 'Blocked'])->assertSessionHasErrors('reason');
+            $this->assertSame('PENDING', $payment->fresh()->status);
+        }
+        $this->assertSame(0, CooperativeLedgerEntry::query()->count());
+        $this->assertSame(0, AuditLog::query()->where('action', 'payment.pending_cancelled')->count());
+    }
+
     public function test_mobile_status_stops_waiting_after_manual_transfer_is_cancelled_or_approved(): void
     {
         $cancelled = $this->postJson('/api/v1/member/payments/proof', $this->payload())->assertCreated()->json('data.id');

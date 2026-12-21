@@ -85,6 +85,11 @@
       "route_name": "member.loans.payment-intents.status",
       "reason": "JSON loan payment intent status endpoint; no HTML/Inertia surface",
       "category": "api-json"
+    },
+    {
+      "route_name": "cooperative.dues.advance.proof",
+      "reason": "Scoped private proof download; no HTML/Inertia surface",
+      "category": "download"
     }
   ]
 }

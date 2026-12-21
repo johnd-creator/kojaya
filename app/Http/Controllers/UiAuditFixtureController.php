@@ -29,6 +29,7 @@ class UiAuditFixtureController extends Controller
         };
 
         return response()->json([
+            'advance-payment' => \App\Models\CooperativeAdvancePayment::where('idempotency_key', '00000000-0000-4000-8000-000000000110')->value('id'),
             'documentation-article' => $documentationArticle,
             'member-positive' => CooperativeMember::query()->where('member_no', 'AUD-001')->value('id'),
             'member-pending-review' => CooperativeMember::query()->where('member_no', 'AUD-009')->value('id'),

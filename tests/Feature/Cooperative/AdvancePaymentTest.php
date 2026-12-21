@@ -35,6 +35,7 @@ class AdvancePaymentTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->withoutVite();
         if (DB::connection()->getDriverName() === 'pgsql') {
             $this->assertSame('kojaya_test', DB::connection()->getDatabaseName());
         } else {

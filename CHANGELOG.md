@@ -48,6 +48,12 @@ All notable changes to the Kojaya application are documented here.
   manual review outcome. These changes were merged through PR #134/#135 after
   v1.1.0 and are included in this release.
 
+### Security
+
+- Update the locked phpseclib dependency from 3.0.59 to 3.0.60 to resolve
+  newly published dependency audit advisories. Dependency constraints and
+  audit thresholds are unchanged.
+
 This release requires no new migration compared with v1.1.0. Set
 `APP_VERSION=1.1.1` during deployment and rebuild the configuration cache.
 Tag/release publication and QA/production deployment are separate operations.

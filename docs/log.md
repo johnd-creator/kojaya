@@ -2106,3 +2106,9 @@ at desktop, tablet and mobile viewports using intercepted synthetic HTTP.
 Source version and changelog are prepared for v1.1.1, including the member type
 and manual QRIS contract from PR #134/#135. Publication follows green PR CI;
 deployment remains a separate operation.
+
+The first PR run exposed five newly published advisories for locked phpseclib
+3.0.59. A targeted Composer update changes only that locked package to 3.0.60;
+no dependency constraints or audit exclusions change. `composer audit --locked`
+reports zero security advisories after the update. Local vendor was synchronized
+with the existing lockfile before rerunning the affected tests.

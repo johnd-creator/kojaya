@@ -25,7 +25,7 @@ return [
     |
     */
 
-    'version' => env('APP_VERSION', '1.1.1'),
+    'version' => env('APP_VERSION', '1.1.2'),
 
     'api_contract_version' => env('API_CONTRACT_VERSION', '1.0.0'),
 

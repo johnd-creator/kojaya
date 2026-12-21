@@ -30,6 +30,21 @@ All notable changes to the Kojaya application are documented here.
   critical, high, and unknown advisories are cleared, with medium/low residual
   risk documented in the release-readiness report.
 
+## [1.1.2] - 2026-12-21
+
+### Security
+
+- Upgrade Fortify from v1.35.0 to v1.45.0 to resolve login throttling and
+  login timing advisories detected by the post-merge dependency audit.
+- Include the 16 required transitive dependencies approved by the operator.
+  Passkey login remains disabled; existing authentication features and API
+  contracts remain configured as before. Audit exclusions are unchanged.
+
+No application migration is added. New Symfony transitive packages remain on
+the compatible 7.4 line; verified QA/production runtimes use PHP 8.4.
+Set `APP_VERSION=1.1.2` during deployment. Tag/release publication and server
+deployment are tracked separately.
+
 ## [1.1.1] - 2026-12-21
 
 ### Fixed

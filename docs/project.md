@@ -7,7 +7,7 @@
 - **Kojayaku** - Aplikasi Anggota untuk cek simpanan, pinjaman, poin, transaksi
 
 **Type:** Integrated Cooperative Management System
-**Version:** 1.1.1 (source; deployment is tracked separately)
+**Version:** 1.1.2 (source; deployment is tracked separately)
 **Status:** Internal Alpha / Active Development
 **Start Date:** February 2026
 **Repository:** https://github.com/johnd-creator/kojaya.git
@@ -20,13 +20,15 @@ Legacy ERP or external integrations. Document 08 defines the roadmap from this
 internal-alpha baseline toward operationally verified `v0.1.x` and a scoped
 `v0.2.0` internal beta.
 
-The latest deployment verified in this task is `v1.1.0` at `e2419a62` on QA
-and production. Subsequent deployments are tracked separately. The current
-source version is `v1.1.1`, including member type API fields and manual QRIS
-proof/cancellation support. Set `APP_VERSION=1.1.1` only for that reviewed build;
+The latest deployments verified in this task are `v1.1.1` at `0e2e5f9a` on QA
+and `v1.1.0` at `e2419a62` on production. Subsequent deployments are tracked
+separately. The current source version is `v1.1.2`, updating Fortify and its
+required dependencies. New Symfony transitive packages stay on the compatible
+7.4 line. Verified server runtimes are QA 8.4.27 and production 8.4.22.
+Set `APP_VERSION=1.1.2` only for that reviewed build;
 source preparation does not establish tag, release or deployment completion.
 The login footer and sidebar footer share this configured version through
-Inertia. The default source application version is `1.1.1`.
+Inertia. The default source application version is `1.1.2`.
 After changing the configured version, rebuild the configuration cache if
 enabled. Create the annotated tag on the release commit and push it alongside
 the reviewed release. A local tag alone does not publish a GitHub release.

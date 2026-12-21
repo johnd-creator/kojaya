@@ -5,12 +5,22 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
 {
     use DatabaseMigrations;
+
+    public function test_passkey_login_remains_disabled_after_the_fortify_update(): void
+    {
+        $this->assertFalse(Features::enabled(Features::passkeys()));
+        $routes = collect(Route::getRoutes()->getRoutes())->filter(
+            fn ($route) => str_contains($route->uri(), 'passkey'),
+        );
+        $this->assertCount(0, $routes);
+    }
 
     public function test_login_screen_can_be_rendered()
     {

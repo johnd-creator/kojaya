@@ -2086,3 +2086,23 @@ Member self-service resources expose read-only jenis_anggota and jenis_anggota_l
 Manual proof submission accepts QRIS alongside TRANSFER. The existing owner scope, abilities, private attachment and idempotency rules apply. Upload remains PENDING and does not settle invoices or issue receipts. Staff approval remains authoritative. Manual QRIS status and pending cancellation recognize attached evidence with no gateway identity.
 
 Companion implementation is PR #134. Local self-service and proof-flow verification passed 36 tests with 395 assertions on isolated SQLite memory databases. This source change needs no migration. QA deployment and phone payment acceptance are tracked separately from these source tests.
+
+## 2026-12-21 — v1.1.1 manual QRIS cancellation patch
+
+Staff payment-list `can_cancel` now recognizes PENDING manual QRIS with proof
+and no gateway provider/reference, matching the existing cancellation service.
+Existing organization authorization and service-side ledger/receipt guards
+remain authoritative. No schema change or live payment operation is required.
+
+The new UI-prop regression failed before the fix (expected true, received
+false). After the fix, the proof-flow, member API and configured-version suites
+passed 40 tests / 486 assertions on isolated SQLite `:memory:`. Coverage includes
+QRIS cancellation, preserved private proof, unchanged invoice/ledger, audit and
+retry behavior, mobile terminal status, foreign-organization denial, missing
+proof and gateway-identity rejection. Pint passed on changed PHP files.
+The existing payment approval/proof/cancellation browser regression also passed
+at desktop, tablet and mobile viewports using intercepted synthetic HTTP.
+
+Source version and changelog are prepared for v1.1.1, including the member type
+and manual QRIS contract from PR #134/#135. Publication follows green PR CI;
+deployment remains a separate operation.

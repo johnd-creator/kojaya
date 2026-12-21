@@ -79,7 +79,8 @@ class CooperativePaymentController extends Controller
                 $payment->setAttribute('can_view_proof', $request->user()->can('viewProof', $payment));
                 $payment->setAttribute('can_cancel', $canApprovePayments
                     && $payment->status === 'PENDING'
-                    && in_array($payment->payment_method, ['CASH', 'TRANSFER'], true)
+                    && (in_array($payment->payment_method, ['CASH', 'TRANSFER'], true)
+                        || ($payment->payment_method === 'QRIS' && filled($payment->proof_path)))
                     && blank($payment->gateway_provider) && blank($payment->gateway_reference)
                     && $request->user()->can('cancel', $payment));
 

@@ -1,5 +1,133 @@
 # KojayaPro & Kojayaku - Development Plan & Roadmap
 
+## Rencana v1.1.0 — Pembayaran iuran beberapa periode di muka
+
+Status: **implementasi v1.1.0; publikasi dan deployment dilacak terpisah**. Baseline aplikasi
+tetap v1.0.3. Target tag baru adalah `v1.1.0`; tag tidak dibuat pada commit
+perencanaan ini. Rencana ini tidak mengubah perilaku pembayaran yang berjalan.
+
+### Hasil yang dituju
+
+Admin dapat mencatat satu penerimaan tunai/transfer untuk beberapa bulan iuran
+anggota. Contoh: Rp600.000 diterima pada 20 Desember untuk Januari–Juni dengan
+iuran Rp100.000 per bulan. Sistem menyimpan satu kelompok penerimaan dengan
+enam alokasi pembayaran, melunasi invoice Januari–Juni, dan menampilkan Juli
+sebagai periode berikutnya yang belum dibayar, jika tidak ada tunggakan lain.
+Invoice yang lunas tetap menjadi riwayat; generator bulanan tidak menerbitkan
+ulang tagihan belum lunas untuk periode yang sudah dilunasi.
+
+### Ruang lingkup dan aturan yang diusulkan
+
+- Rilis awal mencakup iuran/simpanan wajib bulanan melalui web admin, dengan
+  metode tunai atau transfer manual. Angsuran pinjaman, pembayaran otomatis
+  gateway, dan perubahan aplikasi Android tidak termasuk implementasi awal.
+- Form memilih anggota, jenis iuran bulanan, bulan awal, jumlah bulan, tanggal
+  penerimaan sebenarnya, referensi, catatan, dan bukti transfer bila tersedia.
+  Batas awal yang diusulkan adalah 1–12 bulan; tetapkan batas final sebelum
+  implementasi validasi. Default alokasi melunasi sisa setiap invoice terpilih,
+  tanpa menampung kelebihan uang sebagai saldo bebas.
+- Periode adalah rentang kalender eksplisit. Januari–Juni tetap enam periode
+  tersebut walaupun Januari sudah lunas; jangan diam-diam menggeser ke Juli.
+  Preview menandai periode lunas, menghitung sisa invoice parsial, serta total
+  uang yang perlu diterima. Rentang tanpa sisa tagihan tidak boleh diproses.
+- Nominal harus sama dengan total sisa pada preview. Kelebihan/kekurangan uang
+  ditolak dengan pesan jelas pada rilis awal. Tunggakan di luar rentang tetap
+  ditampilkan dan tidak dialokasikan otomatis tanpa pilihan operator.
+- Gunakan invoice yang sudah ada dan pertahankan nominalnya. Invoice yang belum
+  ada disiapkan secara terarah hanya untuk anggota, jenis, dan periode pilihan;
+  jangan memanggil generator massal seluruh anggota dari form ini. Terapkan
+  kelayakan keanggotaan dan larangan periode terkunci pada setiap periode.
+- Bedakan tanggal penerimaan uang dan periode kewajiban. Sebelum perubahan
+  posting, dokumentasikan pemetaan keduanya pada ledger, laporan kas, laporan
+  simpanan, dan closing berdasarkan pola akuntansi yang ada. Laporan penerimaan
+  tidak boleh menghitung kelompok dan alokasinya dua kali atau menggeser
+  tanggal uang diterima ke tanggal bulan mendatang.
+- Status lunas hanya timbul setelah alokasi disetujui/dibukukan. Gunakan aturan
+  kewenangan dan approval manual yang berlaku, tanpa memberikan izin baru
+  berdasarkan urutan role saja. Pembayaran lama tetap memakai alur yang ada.
+- Perubahan tarif setelah pembayaran tidak boleh mengubah invoice lunas atau
+  membuka tagihan tambahan secara diam-diam. Kebijakan selisih tarif membutuhkan
+  keputusan bisnis terpisah; bukukan snapshot nominal saat pembayaran.
+
+### Desain implementasi yang akan direview
+
+1. **Pemetaan domain dan kontrak.** Periksa service pembayaran, generator iuran,
+   ledger/receipt, period lock, pembatalan, reservasi payment intent, serta
+   proses ekspor bank. Konfirmasi aturan nominal, batas bulan, dan pemetaan
+   tanggal/periode sebelum mengubah side effect keuangan. Pakai canonical
+   organization scoping dan periksa kepemilikan seluruh invoice.
+2. **Kelompok dan alokasi pembayaran.** Usulkan satu record kelompok penerimaan
+   yang mereferensikan pembayaran per invoice melalui service yang sudah ada.
+   Review schema dan tambahkan migrasi forward yang diperlukan, dengan jumlah
+   uang presisi dua desimal. Definisikan kelompok sebagai pengelompokan, bukan
+   tambahan posting kas. Hindari migrasi ulang data pembayaran lama.
+3. **Preview tanpa mutasi.** Tampilkan anggota, daftar bulan, status invoice,
+   nominal awal, sisa, periode yang dilewati, tunggakan lain, dan total. Jangan
+   membuat invoice atau payment hanya karena operator membuka preview.
+4. **Eksekusi atomik.** Validasi ulang snapshot preview, tarif, sisa invoice,
+   eligibility, izin, dan period lock di server. Gunakan transaksi, lock invoice
+   berurutan, unique constraint yang sesuai, dan idempotency key per organisasi
+   beserta hash payload. Retry tidak menggandakan kelompok, alokasi, receipt,
+   ledger, atau notifikasi; payload berbeda pada key yang sama harus ditolak.
+   Jika satu alokasi gagal, seluruh transaksi dibatalkan. Koordinasikan dengan
+   pembayaran manual/gateway lain yang sedang berjalan atau direservasi.
+5. **UI dan riwayat.** Tambahkan aksi "Bayar beberapa bulan" di halaman Iuran,
+   preview konfirmasi yang jelas, status proses, pesan validasi, serta ringkasan
+   "Lunas sampai Juni" yang diturunkan dari cakupan nyata, bukan hanya bulan
+   terjauh. Riwayat/receipt kelompok memperlihatkan total dan rincian per bulan.
+   Tunggakan atau celah periode tidak boleh tersamarkan oleh ringkasan tersebut.
+6. **Generator, tagihan, dan bank.** Generator tetap menggunakan invoice yang
+   sama untuk anggota/jenis/periode. Tagihan lunas tidak masuk daftar belum
+   lunas atau ekspor penagihan bank berikutnya. File yang telanjur dikirim ke
+   bank perlu penanganan operasional eksplisit; perubahan di aplikasi tidak
+   dapat membatalkan instruksi bank yang sudah diproses secara otomatis.
+7. **Pembatalan dan audit.** Definisikan pembatalan kelompok utuh sebagai alur
+   awal: alasan wajib, izin yang sesuai, cek seluruh periode, reversal yang
+   mengikuti service existing, dan pembukaan kembali sisa invoice yang benar.
+   Tidak menghapus histori. Kegagalan satu reversal membatalkan semua reversal.
+   Refund uang fisik/bank dibedakan dari pembatalan pembukuan; tidak dilakukan
+   otomatis. Catat actor, referensi, rentang, serta kaitan record untuk audit.
+
+### Pengujian dan kriteria penerimaan
+
+- Contoh enam bulan menghasilkan total Rp600.000, enam alokasi masing-masing
+  Rp100.000, invoice lunas, dan satu total penerimaan tanpa posting ganda.
+- Generator diulang untuk masing-masing enam bulan: invoice/pembayaran tetap
+  sama dan tidak ada tagihan belum lunas baru. Bulan ketujuh dapat ditagih normal.
+- Uji rentang lintas tahun, Februari/tahun kabisat, bulan yang sudah lunas,
+  invoice parsial, tunggakan di luar rentang, perubahan tarif setelah preview,
+  anggota tidak aktif, periode terkunci, nominal salah, dan preview kedaluwarsa.
+- Uji izin dan isolasi organisasi, termasuk payload campuran invoice organisasi
+  lain. Uji retry, submit serentak, race dengan pembayaran/gateway lain, serta
+  rollback jika pembuatan invoice, approval, ledger, atau alokasi gagal.
+- Uji receipt, audit, pembatalan/reversal, pelaporan tanggal penerimaan versus
+  periode iuran, saldo simpanan, dan pengecualian pada penagihan bank. Notifikasi
+  harus konsisten dengan commit transaksi dan tidak terkirim ganda karena retry.
+- Jalankan PHPUnit terkait di SQLite memory dan PostgreSQL terisolasi untuk
+  concurrency. Jangan menggunakan database lokal bersama atau produksi sebagai
+  database pengujian. Jalankan lint/type/build dan pemeriksaan browser pada
+  desktop/mobile serta role relevan. Pengujian data keuangan di QA memakai
+  fixture yang disetujui, bukan membuat transaksi uji pada anggota produksi.
+
+### Versi, tag, dan catatan rilis
+
+- Target rilis **v1.1.0**, karena menambah fitur kompatibel dengan alur lama.
+  Jika review menemukan perubahan kontrak yang tidak kompatibel, tinjau kembali
+  penomoran sebelum implementasi; jangan menaikkan versi API secara otomatis.
+- Saat fitur siap dirilis, selaraskan `config/app.php`, contoh konfigurasi
+  `APP_VERSION`, informasi versi proyek, dan versi login/sidebar. Susun entri
+  `CHANGELOG.md` berdasarkan fitur yang benar-benar selesai serta batasannya.
+- Setelah PR fitur di-merge dan semua CI wajib hijau, buat annotated tag
+  `v1.1.0` pada **commit hasil merge yang berisi implementasi**, push tag, dan
+  buat GitHub Release dengan ringkasan alokasi periode, contoh enam bulan,
+  petunjuk penggunaan, perubahan schema, serta batasan refund/bank/Android.
+- Jangan memindahkan atau menimpa tag lama v1.0.3. Tag v1.1.0 belum dibuat oleh
+  pekerjaan perencanaan ini. Verifikasi ulang ketersediaan tag saat rilis.
+- Deploy SHA yang sama ke QA terlebih dahulu, verifikasi skenario penerimaan,
+  lalu ke produksi sesuai runbook backup/migrasi/traffic hold. Set konfigurasi
+  runtime `APP_VERSION=1.1.0`, rebuild cache, dan verifikasi versi yang tampil.
+  Bedakan status merge, tag/release, dan deploy dalam laporan penyelesaian.
+
 ## 🗺️ Project Roadmap
 
 ### **Phase 1: Foundation & Core Modules** ✅ **COMPLETED**

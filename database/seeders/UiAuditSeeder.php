@@ -55,6 +55,16 @@ class UiAuditSeeder extends Seeder
         $this->seedPos($organizations['pusat']);
         $this->seedAdditionalFixtures($organizations, $users, $members);
         $this->seedCanonicalDuesInvoices($members);
+        \App\Models\CooperativeAdvancePayment::updateOrCreate(
+            ['organization_id' => $members['positive']->organization_id, 'idempotency_key' => '00000000-0000-4000-8000-000000000110'],
+            ['cooperative_member_id' => $members['positive']->id,
+                'cooperative_contribution_type_id' => CooperativeContributionType::where('code', 'WAJIB')->value('id'),
+                'user_id' => $users['system-admin']->id, 'request_hash' => str_repeat('0', 64),
+                'start_period' => '2026-02', 'months' => 1, 'amount' => '100000.00',
+                'paid_at' => self::FIXED_DATE, 'payment_method' => 'CASH', 'status' => 'VOID',
+                'cancellation_reason' => 'Fixture audit UI — kelompok dibatalkan, tanpa posting aktif.',
+                'allocations' => [['period' => '2026-02', 'remaining_cents' => 10000000]]],
+        );
     }
 
     /** @return array<string, Organization> */

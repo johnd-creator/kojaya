@@ -15,6 +15,7 @@
             <file>tests/Feature/Cooperative/MemberLifecycleConcurrencyTest.php</file>
             <file>tests/Feature/Cooperative/StoreCreditConcurrencyTest.php</file>
             <file>tests/Feature/Cooperative/MemberImportConcurrencyTest.php</file>
+            <file>tests/Feature/Cooperative/AdvancePaymentConcurrencyTest.php</file>
             <file>tests/Feature/Database/CooperativeLedgerMetadataMigrationRollbackTest.php</file>
             <file>tests/Feature/Auth/Sso/GoogleSsoMemberMatchingConcurrencyTest.php</file>
         </testsuite>

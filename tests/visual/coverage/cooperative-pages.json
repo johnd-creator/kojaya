@@ -1823,6 +1823,56 @@
       "risk_level": "informational",
       "visual": true,
       "accessibility": true
+    },
+    {
+      "id": "advance-dues-index",
+      "module": "dues-payments-ledger",
+      "screen": "advance",
+      "route_name": "cooperative.dues.advance.index",
+      "path_template": "/cooperative/dues/advance",
+      "role": "System Admin",
+      "auth_state": "system-admin",
+      "state": "default",
+      "viewport_policy": [
+        "desktop",
+        "tablet",
+        "mobile"
+      ],
+      "fixture": "module-default",
+      "ready_locator": "role=heading",
+      "goal": "Meninjau pembayaran beberapa periode",
+      "primary_actions": [
+        "Preview alokasi",
+        "Meninjau bukti kelompok"
+      ],
+      "risk_level": "operational",
+      "visual": true,
+      "accessibility": true
+    },
+    {
+      "id": "advance-dues-receipt",
+      "module": "dues-payments-ledger",
+      "screen": "advance-receipt",
+      "route_name": "cooperative.dues.advance.show",
+      "path_template": "/cooperative/dues/advance/{advance}",
+      "role": "System Admin",
+      "auth_state": "system-admin",
+      "state": "default",
+      "viewport_policy": [
+        "desktop",
+        "tablet",
+        "mobile"
+      ],
+      "fixture": "advance-payment",
+      "ready_locator": "role=heading",
+      "goal": "Meninjau pembayaran beberapa periode",
+      "primary_actions": [
+        "Preview alokasi",
+        "Meninjau bukti kelompok"
+      ],
+      "risk_level": "operational",
+      "visual": true,
+      "accessibility": true
     }
   ]
 }

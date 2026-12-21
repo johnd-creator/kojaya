@@ -268,6 +268,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('opening-balances.void');
 
         Route::middleware('can:manage_cooperative_dues')->group(function () {
+            Route::middleware('can:manage_cooperative_payment')->prefix('dues/advance')->name('dues.advance.')->group(function () {
+                Route::get('/', [\App\Http\Controllers\Cooperative\CooperativeAdvancePaymentController::class, 'index'])->name('index');
+                Route::post('preview', [\App\Http\Controllers\Cooperative\CooperativeAdvancePaymentController::class, 'preview'])->name('preview');
+                Route::post('/', [\App\Http\Controllers\Cooperative\CooperativeAdvancePaymentController::class, 'store'])->name('store');
+                Route::get('{advance}', [\App\Http\Controllers\Cooperative\CooperativeAdvancePaymentController::class, 'show'])->name('show');
+                Route::post('{advance}/cancel', [\App\Http\Controllers\Cooperative\CooperativeAdvancePaymentController::class, 'cancel'])->name('cancel');
+                Route::get('{advance}/proof', [\App\Http\Controllers\Cooperative\CooperativeAdvancePaymentController::class, 'proof'])->name('proof');
+            });
             Route::get('dues', [\App\Http\Controllers\Cooperative\CooperativeDuesController::class, 'index'])->name('dues.index');
             Route::post('dues/generate', [\App\Http\Controllers\Cooperative\CooperativeDuesController::class, 'generate'])->name('dues.generate');
             Route::post('dues/mark-paid', [\App\Http\Controllers\Cooperative\CooperativeDuesController::class, 'markPaid'])->name('dues.mark-paid');

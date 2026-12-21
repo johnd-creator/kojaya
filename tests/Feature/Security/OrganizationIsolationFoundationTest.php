@@ -539,7 +539,8 @@ class OrganizationIsolationFoundationTest extends TestCase
         }
 
         // Exact registered paths count verification
-        $this->assertCount(44, $registeredPaths);
+        $this->assertCount(45, $registeredPaths);
+        $this->assertSame('member.organization_id', $registeredPaths[\App\Models\CooperativeAdvancePayment::class]);
     }
 
     /**

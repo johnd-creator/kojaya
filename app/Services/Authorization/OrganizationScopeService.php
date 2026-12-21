@@ -12,6 +12,7 @@ use App\Models\AttendanceCorrection;
 use App\Models\BankTransferBatch;
 use App\Models\Budget;
 use App\Models\Client;
+use App\Models\CooperativeAdvancePayment;
 use App\Models\CooperativeDuesInvoice;
 use App\Models\CooperativeLedgerEntry;
 use App\Models\CooperativeMember;
@@ -71,6 +72,7 @@ class OrganizationScopeService
     private const REGISTERED_PATHS = [
         CooperativeMember::class => 'organization_id',
         CooperativeDuesInvoice::class => 'member.organization_id',
+        CooperativeAdvancePayment::class => 'member.organization_id',
         CooperativePayment::class => 'member.organization_id',
         CooperativeLedgerEntry::class => 'organization_id',
         Attendance::class => 'organization_id',
@@ -123,6 +125,7 @@ class OrganizationScopeService
     private const GLOBAL_PERMISSIONS = [
         CooperativeMember::class => 'view_cooperative_all',
         CooperativeDuesInvoice::class => 'view_cooperative_all',
+        CooperativeAdvancePayment::class => 'view_cooperative_all',
         CooperativePayment::class => 'view_cooperative_all',
         CooperativeLedgerEntry::class => 'view_cooperative_all',
         Loan::class => 'view_cooperative_all',

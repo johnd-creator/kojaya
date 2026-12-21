@@ -3245,3 +3245,17 @@ This does not submit/cancel debit instructions to a bank. The existing open-dues
 list excludes paid invoices; reconcile any bank file already sent operationally.
 The Kotlin reference repository was unavailable in this Windows workspace, so
 native rendering of the unchanged per-invoice payment history remains unverified.
+
+## Membership type and manual QRIS proof
+
+The member resource in profile, profile update and dashboard includes read-only
+nullable jenis_anggota and jenis_anggota_label. AB maps to Anggota Biasa and ALB
+to Anggota Luar Biasa. Unknown/missing codes have a null label. These fields
+are not accepted as editable fields by the member profile request.
+
+POST /api/v1/member/payments/proof accepts TRANSFER or QRIS as payment_method.
+Static QRIS payments require the same private proof attachment (JPG/PNG/PDF,
+maximum 4 MB), invoice ownership, abilities and idempotency as manual transfers.
+Upload creates PENDING evidence only. Staff approval remains required for
+settlement, ledger posting and receipts. QRIS gateway payments retain their
+existing separate flow. A static QRIS proof has no gateway provider/reference.

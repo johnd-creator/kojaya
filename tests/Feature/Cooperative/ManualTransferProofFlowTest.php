@@ -67,6 +67,27 @@ class ManualTransferProofFlowTest extends TestCase
         ];
     }
 
+    public function test_static_qris_proof_is_private_pending_and_requires_staff_approval(): void
+    {
+        $payload = [...$this->payload(), 'payment_method' => 'QRIS'];
+        $headers = ['Idempotency-Key' => 'synthetic-static-qris-01'];
+        $id = $this->postJson('/api/v1/member/payments/proof', $payload, $headers)
+            ->assertCreated()->assertJsonPath('data.payment_method', 'QRIS')
+            ->assertJsonPath('data.status', 'PENDING')->assertJsonPath('data.has_proof', true)->json('data.id');
+        $this->postJson('/api/v1/member/payments/proof', $payload, $headers)
+            ->assertCreated()->assertJsonPath('data.id', $id)->assertHeader('X-Idempotency-Replayed', 'true');
+        $this->assertSame('UNPAID', $this->invoice->fresh()->status);
+        $this->assertSame(0, CooperativeLedgerEntry::query()->count());
+        $this->getJson("/api/v1/member/payments/{$id}/status")->assertOk()->assertJsonPath('data.is_paid', false);
+        $this->get("/api/v1/member/payments/{$id}/proof")->assertOk();
+        $payment = CooperativePayment::findOrFail($id);
+        Storage::disk('local')->assertExists($payment->proof_path);
+        Storage::disk('public')->assertMissing($payment->proof_path);
+        app(\App\Services\Cooperative\CooperativePaymentService::class)->approve($payment, $this->admin);
+        $this->assertSame('PAID', $this->invoice->fresh()->status);
+        $this->getJson("/api/v1/member/payments/{$id}/status")->assertOk()->assertJsonPath('data.is_paid', true);
+    }
+
     public function test_upload_replay_and_private_owner_admin_retrieval_never_settle_invoice(): void
     {
         $payload = $this->payload();
@@ -152,12 +173,12 @@ class ManualTransferProofFlowTest extends TestCase
         $this->assertSame('UNPAID', $this->invoice->fresh()->status);
     }
 
-    public function test_validation_blocks_wrong_type_oversize_missing_proof_and_qris(): void
+    public function test_validation_blocks_wrong_type_oversize_missing_proof_and_gateway_methods(): void
     {
         foreach ([
             ['proof' => UploadedFile::fake()->create('large.pdf', 4097, 'application/pdf')],
             ['proof' => UploadedFile::fake()->create('script.txt', 1, 'text/plain')],
-            ['proof' => null], ['payment_method' => 'QRIS'], ['amount' => 0],
+            ['proof' => null], ['payment_method' => 'VA'], ['amount' => 0],
         ] as $override) {
             $this->postJson('/api/v1/member/payments/proof', [...$this->payload(), ...$override])->assertUnprocessable();
         }

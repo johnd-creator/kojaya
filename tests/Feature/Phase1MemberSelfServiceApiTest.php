@@ -724,6 +724,40 @@ class Phase1MemberSelfServiceApiTest extends TestCase
     /**
      * @return array{0: \App\Models\User, 1: \App\Models\CooperativeMember}
      */
+    public function test_member_profile_and_dashboard_expose_own_membership_type(): void
+    {
+        [$user, $member] = $this->memberUser();
+        CooperativeMember::factory()->active()->create(['jenis_anggota' => 'ALB']);
+        Sanctum::actingAs($user, ['member:read']);
+
+        foreach (['AB' => 'Anggota Biasa', 'ALB' => 'Anggota Luar Biasa'] as $code => $label) {
+            $member->update(['jenis_anggota' => $code]);
+            $user->unsetRelation('cooperativeMember');
+            foreach (['profile', 'dashboard'] as $endpoint) {
+                $this->getJson('/api/v1/member/'.$endpoint)
+                    ->assertOk()
+                    ->assertJsonPath('data.member.id', $member->id)
+                    ->assertJsonPath('data.member.jenis_anggota', $code)
+                    ->assertJsonPath('data.member.jenis_anggota_label', $label);
+            }
+        }
+    }
+
+    public function test_member_cannot_edit_membership_type_through_profile(): void
+    {
+        [$user, $member] = $this->memberUser();
+        $member->update(['jenis_anggota' => 'AB']);
+        $user->unsetRelation('cooperativeMember');
+        Sanctum::actingAs($user, ['member:read', 'member:write']);
+        $this->putJson('/api/v1/member/profile', [
+            'name' => $user->name,
+            'email' => $user->email,
+            'jenis_anggota' => 'ALB',
+        ])->assertOk()->assertJsonPath('data.member.jenis_anggota', 'AB')
+            ->assertJsonPath('data.member.jenis_anggota_label', 'Anggota Biasa');
+        $this->assertSame('AB', $member->fresh()->jenis_anggota);
+    }
+
     private function memberUser(): array
     {
         Role::firstOrCreate(['name' => 'Anggota']);

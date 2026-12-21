@@ -224,7 +224,8 @@ class CooperativePaymentService
 
             if ($payment->status !== 'PENDING' || $payment->approved_at || $payment->reconciled_at
                 || $payment->ledgerEntries()->exists() || $payment->receipt()->exists()
-                || ! in_array($payment->payment_method, ['CASH', 'TRANSFER'], true)
+                || ! (in_array($payment->payment_method, ['CASH', 'TRANSFER'], true)
+                    || ($payment->payment_method === 'QRIS' && filled($payment->proof_path)))
                 || filled($payment->gateway_provider) || filled($payment->gateway_reference)) {
                 throw ValidationException::withMessages([
                     'reason' => 'Hanya pengajuan manual PENDING yang belum dibukukan dapat dibatalkan. Muat ulang daftar pembayaran.',

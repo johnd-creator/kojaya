@@ -19,6 +19,12 @@ class MemberSelfServiceResource extends JsonResource
             'email' => $this->email,
             'phone' => $canViewSensitiveData ? $this->phone : $this->mask($this->phone),
             'address' => $canViewSensitiveData ? $this->address : null,
+            'jenis_anggota' => $this->jenis_anggota,
+            'jenis_anggota_label' => match ($this->jenis_anggota) {
+                'AB' => 'Anggota Biasa',
+                'ALB' => 'Anggota Luar Biasa',
+                default => null,
+            },
             'status' => $this->status,
             'validation_status' => $this->validation_status,
             'joined_at' => $this->joined_at?->toDateString(),

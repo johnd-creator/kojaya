@@ -2112,3 +2112,25 @@ The first PR run exposed five newly published advisories for locked phpseclib
 no dependency constraints or audit exclusions change. `composer audit --locked`
 reports zero security advisories after the update. Local vendor was synchronized
 with the existing lockfile before rerunning the affected tests.
+
+## 2026-12-21 — v1.1.2 Fortify security update
+
+The post-merge v1.1.1 audit reported Fortify login throttling and timing
+advisories. Production v1.1.1 deployment was held; QA had already passed its
+v1.1.1 deployment acceptance. The operator explicitly approved updating Fortify
+and adding its 16 required transitive dependencies.
+
+Fortify moves from v1.35.0 to v1.45.0. New Symfony dependencies stay on the 7.4
+line; root Composer constraints and audit policy are unchanged. Passkey login
+remains disabled and has a route/feature regression assertion. Package
+migrations are publish-only; no application migration is added or published.
+
+Composer validation and locked dependency audit passed. On isolated SQLite
+`:memory:`, all non-concurrency authentication tests plus manual proof/version
+tests passed 243 tests / 1544 assertions. Login/2FA/reset checks are repeated
+after package discovery to verify the final provider manifest (14 tests / 37
+assertions passed; overlapping subset). Concurrency
+and full-suite validation remain CI gates before merge/publication.
+
+Source version and changelog prepare v1.1.2. QA and production deployment
+remain separate from source tests and release publication.

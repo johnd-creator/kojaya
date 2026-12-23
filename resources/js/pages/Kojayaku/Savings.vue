@@ -316,12 +316,19 @@ const statusClass = (status: string): string => {
                   Simpanan Wajib Bulanan
                 </h2>
                 <p class="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">
-                  Pantau bulan apa saja yang sudah dibayar, belum dibayar,
-                  sebagian, atau gagal bayar (melewati tanggal 5).
+                  Pantau bulan apa saja yang sudah dibayar, belum dibayar, atau
+                  gagal bayar.
                 </p>
               </div>
             </div>
-            <div class="grid grid-cols-4 gap-2 text-center sm:min-w-[420px]">
+            <div
+              class="grid gap-2 text-center"
+              :class="
+                (wajibSummary.failed_invoices ?? 0) > 0
+                  ? 'grid-cols-4 sm:min-w-[420px]'
+                  : 'grid-cols-3 sm:min-w-[360px]'
+              "
+            >
               <div class="rounded-2xl bg-zinc-50 dark:bg-zinc-800/50 px-3 py-2">
                 <p
                   class="text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
@@ -363,6 +370,7 @@ const statusClass = (status: string): string => {
                 </p>
               </div>
               <div
+                v-if="(wajibSummary.failed_invoices ?? 0) > 0"
                 class="rounded-2xl bg-rose-50 dark:bg-rose-950/20 px-3 py-2"
               >
                 <p

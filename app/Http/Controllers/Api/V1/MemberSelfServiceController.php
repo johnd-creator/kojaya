@@ -474,7 +474,7 @@ class MemberSelfServiceController extends Controller
                 $invoice = CooperativeDuesInvoice::query()
                     ->with('contributionType')
                     ->where('cooperative_member_id', $member->id)
-                    ->whereIn('status', ['UNPAID', 'PARTIAL'])
+                    ->whereIn('status', ['UNPAID', 'PARTIAL', CooperativeDuesInvoice::STATUS_FAILED])
                     ->lockForUpdate()
                     ->findOrFail($request->validated('cooperative_dues_invoice_id'));
 

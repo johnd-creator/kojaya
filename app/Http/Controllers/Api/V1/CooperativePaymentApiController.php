@@ -80,7 +80,7 @@ class CooperativePaymentApiController extends Controller
                 $invoices = CooperativeDuesInvoice::query()
                     ->with(['member', 'contributionType'])
                     ->whereIn('id', $request->validated('invoice_ids'))
-                    ->whereIn('status', ['UNPAID', 'PARTIAL'])
+                    ->whereIn('status', ['UNPAID', 'PARTIAL', CooperativeDuesInvoice::STATUS_FAILED])
                     ->lockForUpdate()
                     ->get();
 

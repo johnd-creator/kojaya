@@ -138,7 +138,7 @@ class CooperativeDuesController extends Controller
             ->forActiveMembers()
             ->with('contributionType')
             ->whereIn('id', $request->validated('invoice_ids'))
-            ->whereIn('status', ['UNPAID', 'PARTIAL']);
+            ->whereIn('status', ['UNPAID', 'PARTIAL', CooperativeDuesInvoice::STATUS_FAILED]);
         $scopeService->scopeVisibleTo($invoices, $request->user());
         $skippedFailed = 0;
         DB::transaction(function () use ($invoices, $requestedAmount, $request, $paymentService, &$paidCount, &$skippedFailed): void {

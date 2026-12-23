@@ -100,14 +100,9 @@ class CooperativeDuesInvoice extends Model
         return $this->due_date->toDateString() < $today;
     }
 
-    public function isFailedDues(?CarbonImmutable $asOf = null): bool
+    public function isFailedDues(): bool
     {
-        if ($this->status === self::STATUS_FAILED) {
-            return true;
-        }
-
-        return in_array($this->status, [self::STATUS_UNPAID, self::STATUS_PARTIAL], true)
-            && $this->isPastDueForWajib($asOf);
+        return $this->status === self::STATUS_FAILED;
     }
 
     public function scopeOverdueWajib(Builder $query, ?CarbonImmutable $asOf = null): Builder

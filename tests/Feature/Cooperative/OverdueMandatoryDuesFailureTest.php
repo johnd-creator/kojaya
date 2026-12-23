@@ -146,7 +146,7 @@ class OverdueMandatoryDuesFailureTest extends TestCase
             'tanggal_aktif' => '2026-10-01',
         ]);
 
-        // Past due date (2026-11-05) on 2026-11-06 — even before the cron command runs.
+        // Mark overdue mandatory dues as FAILED via the scheduled command.
         $this->travelTo(CarbonImmutable::parse('2026-11-06 09:00:00'));
 
         $invoice = CooperativeDuesInvoice::query()->create([
@@ -158,6 +158,9 @@ class OverdueMandatoryDuesFailureTest extends TestCase
             'due_date' => '2026-11-05',
             'status' => 'UNPAID',
         ]);
+
+        app(DuesGenerationService::class)->markOverdueWajibAsFailed();
+        $this->assertSame('FAILED', $invoice->refresh()->status);
 
         // 1. CooperativePaymentService::record() rejects payment.
         try {
@@ -228,9 +231,7 @@ class OverdueMandatoryDuesFailureTest extends TestCase
                 ->where('wajibInvoices.0.is_payable', false)
             );
 
-        // 7. Mark persisted FAILED and verify admin dues index stats exclude it from outstanding.
-        app(DuesGenerationService::class)->markOverdueWajibAsFailed();
-
+        // 7. Verify admin dues index stats exclude FAILED invoice from outstanding.
         $this->actingAs($admin)
             ->get(route('cooperative.dues.index', ['period' => '2026-10']))
             ->assertOk()

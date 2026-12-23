@@ -180,23 +180,8 @@ watch(memberSearch, () => {
 
 const remainingAmount = (invoice: any): number =>
   Number(invoice.amount ?? 0) - Number(invoice.paid_amount ?? 0);
-const isPastDueWajib = (invoice: any): boolean => {
-  if (!invoice?.due_date) {
-    return false;
-  }
-  const type = invoice.contribution_type;
-  const isWajib =
-    String(type?.code ?? "").toUpperCase() === "WAJIB" ||
-    String(type?.category ?? "").toUpperCase() === "WAJIB";
-  if (!isWajib) {
-    return false;
-  }
-  const today = new Date().toISOString().slice(0, 10);
-  return String(invoice.due_date).slice(0, 10) < today;
-};
 const isFailedInvoice = (invoice: any): boolean =>
-  invoice.status === "FAILED" ||
-  (["UNPAID", "PARTIAL"].includes(invoice.status) && isPastDueWajib(invoice));
+  invoice.status === "FAILED";
 const isPayable = (invoice: any): boolean =>
   invoice.status !== "PAID" &&
   invoice.status !== "VOID" &&

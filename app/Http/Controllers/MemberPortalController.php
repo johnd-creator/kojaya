@@ -643,7 +643,7 @@ class MemberPortalController extends Controller
         $invoice = CooperativeDuesInvoice::query()
             ->with('contributionType')
             ->where('cooperative_member_id', $member->id)
-            ->whereIn('status', ['UNPAID', 'PARTIAL'])
+            ->whereIn('status', ['UNPAID', 'PARTIAL', CooperativeDuesInvoice::STATUS_FAILED])
             ->findOrFail($request->validated('cooperative_dues_invoice_id'));
 
         if ($invoice->isFailedDues()) {
@@ -703,7 +703,7 @@ class MemberPortalController extends Controller
         $invoice = CooperativeDuesInvoice::query()
             ->with('contributionType')
             ->where('cooperative_member_id', $member->id)
-            ->whereIn('status', ['UNPAID', 'PARTIAL'])
+            ->whereIn('status', ['UNPAID', 'PARTIAL', CooperativeDuesInvoice::STATUS_FAILED])
             ->findOrFail($data['cooperative_dues_invoice_id']);
 
         if ($invoice->isFailedDues()) {

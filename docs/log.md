@@ -2134,3 +2134,33 @@ and full-suite validation remain CI gates before merge/publication.
 
 Source version and changelog prepare v1.1.2. QA and production deployment
 remain separate from source tests and release publication.
+
+## 2026-12-22 — Monthly dues due on the fifth
+
+Monthly dues now use the fifth day of the following month instead of the
+tenth. December 2026 maps to 2027-01-05; January 2027 maps to 2027-02-05.
+Existing invoices keep their stored dates through the generator's idempotent
+firstOrCreate flow. No production/shared database dates are rewritten.
+The bank collection window remains unchanged (25th through the following 7th).
+Regression coverage includes year rollover, February/leap years, month-end
+execution, controller/domain date consistency and preservation of old dates.
+Local validation: Pint passed; dues operational cycle and advance-payment
+regressions passed 24 tests / 275 assertions on SQLite `:memory:`. No shared or
+production database was modified. Publication/deployment follow PR CI.
+The first PR run detected a newly published CommonMark advisory. The targeted
+lockfile update moves only league/commonmark from 2.10.14 to 2.11.1; no packages
+are added and root constraints/audit policy remain unchanged.
+After vendor synchronization, the dues/advance/documentation suites passed
+45 tests / 498 assertions on isolated SQLite `:memory:`; the locked audit is clean.
+The next audit also detected npm advisories. The targeted lockfile updates
+Axios to 1.23.0, parse5 to 8.1.1 (including its entities dependency), and
+postcss-selector-parser to 6.1.6. No new package paths or root constraints are
+added; unused transitive packages are removed by npm. The npm audit is clean.
+Build and TypeScript passed; Markdown renderer tests passed 15 cases, dependency
+security tests passed 18 cases, and the two advance/payment UI regressions passed
+across their desktop/tablet/mobile viewports using synthetic HTTP fixtures.
+The full PR run then found one remaining legacy integration expectation in
+CooperativeFeatureTest (June 10 instead of June 5). The page assertion now
+matches the accepted rule, and a model-date assertion verifies persistence
+portably across SQLite/PostgreSQL. The focused regression passed 1 test / 25
+assertions; Pint passed. Full CI remains required on the follow-up commit.

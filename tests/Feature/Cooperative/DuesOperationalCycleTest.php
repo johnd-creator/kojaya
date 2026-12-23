@@ -35,7 +35,7 @@ class DuesOperationalCycleTest extends TestCase
         $this->artisan('cooperative:generate-monthly-dues')->assertSuccessful();
         $this->assertDatabaseCount('cooperative_dues_invoices', 1);
         $original = CooperativeDuesInvoice::query()->firstOrFail();
-        $this->assertSame('2026-11-10', $original->due_date->toDateString());
+        $this->assertSame('2026-11-05', $original->due_date->toDateString());
         $this->artisan('cooperative:generate-monthly-dues')->assertSuccessful();
         $this->assertDatabaseCount('cooperative_dues_invoices', 1);
         $this->travelTo(CarbonImmutable::parse('2026-10-28 10:00:00'));
@@ -51,6 +51,9 @@ class DuesOperationalCycleTest extends TestCase
         $this->artisan('cooperative:generate-monthly-dues', ['--member' => $late->id, '--period' => '2026-09'])->assertFailed();
         $this->assertSame(0, app(DuesGenerationService::class)->generateForPeriod('2026-10'));
         $this->assertSame($original->id, $member->invoices()->first()->id);
+        $original->update(['due_date' => '2026-11-10']);
+        $this->assertSame(0, app(DuesGenerationService::class)->generateForPeriod('2026-10', $member->id));
+        $this->assertSame('2026-11-10', $original->fresh()->due_date->toDateString());
     }
 
     public function test_bank_collection_window_is_inclusive_across_month_lengths_and_years(): void
@@ -79,7 +82,7 @@ class DuesOperationalCycleTest extends TestCase
         ]);
         CooperativeMember::factory()->active()->create(['joined_at' => '2026-01-01', 'tanggal_aktif' => '2026-01-01']);
         $this->assertSame(1, app(DuesGenerationService::class)->generateForPeriod('2026-02'));
-        $this->assertSame('2026-03-10', CooperativeDuesInvoice::query()->firstOrFail()->due_date->toDateString());
+        $this->assertSame('2026-03-05', CooperativeDuesInvoice::query()->firstOrFail()->due_date->toDateString());
         $this->assertSame(0, app(DuesGenerationService::class)->generateForPeriod('2026-02'));
     }
 
@@ -284,17 +287,18 @@ class DuesOperationalCycleTest extends TestCase
         $service = app(DuesGenerationService::class);
 
         // Required due date mappings
-        $this->assertSame('2026-10-10', $service->dueDateForPeriod('2026-09')->toDateString());
-        $this->assertSame('2026-11-10', $service->dueDateForPeriod('2026-10')->toDateString());
-        $this->assertSame('2027-01-10', $service->dueDateForPeriod('2026-12')->toDateString());
-        $this->assertSame('2028-03-10', $service->dueDateForPeriod('2028-02')->toDateString());
+        $this->assertSame('2026-10-05', $service->dueDateForPeriod('2026-09')->toDateString());
+        $this->assertSame('2026-11-05', $service->dueDateForPeriod('2026-10')->toDateString());
+        $this->assertSame('2027-01-05', $service->dueDateForPeriod('2026-12')->toDateString());
+        $this->assertSame('2027-02-05', $service->dueDateForPeriod('2027-01')->toDateString());
+        $this->assertSame('2028-03-05', $service->dueDateForPeriod('2028-02')->toDateString());
 
         // Month-end execution date must not change the result
         foreach (['2026-01-31', '2026-03-31', '2026-10-31', '2026-12-31'] as $mockDate) {
             $this->travelTo(CarbonImmutable::parse($mockDate));
-            $this->assertSame('2026-11-10', $service->dueDateForPeriod('2026-10')->toDateString());
-            $this->assertSame('2027-01-10', $service->dueDateForPeriod('2026-12')->toDateString());
-            $this->assertSame('2028-03-10', $service->dueDateForPeriod('2028-02')->toDateString());
+            $this->assertSame('2026-11-05', $service->dueDateForPeriod('2026-10')->toDateString());
+            $this->assertSame('2027-01-05', $service->dueDateForPeriod('2026-12')->toDateString());
+            $this->assertSame('2028-03-05', $service->dueDateForPeriod('2028-02')->toDateString());
         }
 
         // Collection windows remain intact
@@ -330,7 +334,7 @@ class DuesOperationalCycleTest extends TestCase
 
         $expectedDueDate = $service->dueDateForPeriod('2026-10')->toDateString();
         $this->assertSame($expectedDueDate, $persistedInvoice->due_date->toDateString());
-        $this->assertSame('2026-11-10', $persistedInvoice->due_date->toDateString());
+        $this->assertSame('2026-11-05', $persistedInvoice->due_date->toDateString());
 
         $response = $this->actingAs($user)->get(route('cooperative.dues.index', ['period' => '2026-10']));
         $response->assertOk();

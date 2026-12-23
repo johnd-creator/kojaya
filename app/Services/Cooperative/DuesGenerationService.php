@@ -68,7 +68,7 @@ class DuesGenerationService
             throw new \InvalidArgumentException('Periode iuran tidak valid.');
         }
 
-        return $month->addMonth()->day(10)->startOfDay();
+        return $month->addMonth()->day(5)->startOfDay();
     }
 
     public function catchUpCurrentPeriod(CooperativeMember $member): int

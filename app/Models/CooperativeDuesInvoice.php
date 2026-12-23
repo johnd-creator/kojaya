@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +12,18 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class CooperativeDuesInvoice extends Model
 {
     use SoftDeletes;
+
+    public const STATUS_UNPAID = 'UNPAID';
+
+    public const STATUS_PARTIAL = 'PARTIAL';
+
+    public const STATUS_PAID = 'PAID';
+
+    public const STATUS_VOID = 'VOID';
+
+    public const STATUS_FAILED = 'FAILED';
+
+    public const FAILED_PAYMENT_MESSAGE = 'Iuran simpanan wajib sudah melewati batas pembayaran tanggal 5 dan dinyatakan gagal bayar, sehingga tidak dapat dibayar lagi.';
 
     protected $fillable = [
         'cooperative_member_id',
@@ -60,5 +73,54 @@ class CooperativeDuesInvoice extends Model
     public function isSavingsDues(): bool
     {
         return (bool) $this->contributionType?->isSavingsDues();
+    }
+
+    public function isWajibDues(): bool
+    {
+        $type = $this->relationLoaded('contributionType')
+            ? $this->contributionType
+            : $this->contributionType()->first();
+
+        if (! $type) {
+            return false;
+        }
+
+        return strtoupper((string) $type->code) === 'WAJIB'
+            || strtoupper((string) $type->category) === 'WAJIB';
+    }
+
+    public function isPastDueForWajib(?CarbonImmutable $asOf = null): bool
+    {
+        if (! $this->isWajibDues() || $this->due_date === null) {
+            return false;
+        }
+
+        $today = ($asOf ?? CarbonImmutable::now())->toDateString();
+
+        return $this->due_date->toDateString() < $today;
+    }
+
+    public function isFailedDues(?CarbonImmutable $asOf = null): bool
+    {
+        if ($this->status === self::STATUS_FAILED) {
+            return true;
+        }
+
+        return in_array($this->status, [self::STATUS_UNPAID, self::STATUS_PARTIAL], true)
+            && $this->isPastDueForWajib($asOf);
+    }
+
+    public function scopeOverdueWajib(Builder $query, ?CarbonImmutable $asOf = null): Builder
+    {
+        $today = ($asOf ?? CarbonImmutable::now())->toDateString();
+
+        return $query
+            ->whereIn('status', [self::STATUS_UNPAID, self::STATUS_PARTIAL])
+            ->whereNotNull('due_date')
+            ->whereDate('due_date', '<', $today)
+            ->whereHas('contributionType', function (Builder $typeQuery): void {
+                $typeQuery->where('code', 'WAJIB')
+                    ->orWhere('category', 'WAJIB');
+            });
     }
 }

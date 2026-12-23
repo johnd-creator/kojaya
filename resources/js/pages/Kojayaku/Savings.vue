@@ -68,6 +68,7 @@ const props = defineProps<{
     total_invoices: number;
     paid_invoices: number;
     open_invoices: number;
+    failed_invoices?: number;
     total_amount: number;
     paid_amount: number;
     outstanding_amount: number;
@@ -83,6 +84,8 @@ const props = defineProps<{
     status: string;
     status_label: string;
     is_paid: boolean;
+    is_failed?: boolean;
+    is_payable?: boolean;
   }>;
   journey: {
     title: string;
@@ -190,6 +193,10 @@ const statusClass = (status: string): string => {
 
   if (["UNPAID", "PENDING", "PARTIAL"].includes(status)) {
     return "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400";
+  }
+
+  if (status === "FAILED") {
+    return "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-400";
   }
 
   return "bg-zinc-100 text-zinc-700 dark:bg-zinc-700/40 dark:text-zinc-300";
@@ -309,12 +316,12 @@ const statusClass = (status: string): string => {
                   Simpanan Wajib Bulanan
                 </h2>
                 <p class="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">
-                  Pantau bulan apa saja yang sudah dibayar, belum dibayar, atau
-                  masih sebagian.
+                  Pantau bulan apa saja yang sudah dibayar, belum dibayar,
+                  sebagian, atau gagal bayar (melewati tanggal 5).
                 </p>
               </div>
             </div>
-            <div class="grid grid-cols-3 gap-2 text-center sm:min-w-[360px]">
+            <div class="grid grid-cols-4 gap-2 text-center sm:min-w-[420px]">
               <div class="rounded-2xl bg-zinc-50 dark:bg-zinc-800/50 px-3 py-2">
                 <p
                   class="text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
@@ -353,6 +360,20 @@ const statusClass = (status: string): string => {
                   class="mt-1 text-sm font-extrabold text-amber-800 dark:text-amber-400"
                 >
                   {{ wajibSummary.open_invoices }}
+                </p>
+              </div>
+              <div
+                class="rounded-2xl bg-rose-50 dark:bg-rose-950/20 px-3 py-2"
+              >
+                <p
+                  class="text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400"
+                >
+                  Gagal
+                </p>
+                <p
+                  class="mt-1 text-sm font-extrabold text-rose-800 dark:text-rose-400"
+                >
+                  {{ wajibSummary.failed_invoices ?? 0 }}
                 </p>
               </div>
             </div>
@@ -467,7 +488,12 @@ const statusClass = (status: string): string => {
                     </td>
                     <td class="px-4 py-3 text-center">
                       <Button
-                        v-if="invoice.remaining_amount > 0"
+                        v-if="
+                          invoice.is_payable ??
+                          (!invoice.is_failed &&
+                            invoice.status !== 'FAILED' &&
+                            invoice.remaining_amount > 0)
+                        "
                         type="button"
                         size="sm"
                         class="bg-emerald-700 hover:bg-emerald-800"
@@ -482,6 +508,13 @@ const statusClass = (status: string): string => {
                       >
                         Bayar
                       </Button>
+                      <span
+                        v-else-if="
+                          invoice.is_failed || invoice.status === 'FAILED'
+                        "
+                        class="text-xs font-semibold text-rose-600 dark:text-rose-400"
+                        >Gagal bayar</span
+                      >
                       <span
                         v-else
                         class="text-xs text-emerald-700 dark:text-emerald-400"

@@ -58,6 +58,9 @@ class AdvancePaymentService
             if ($invoice && ($invoice->trashed() || $invoice->status === 'VOID')) {
                 throw ValidationException::withMessages(['start_period' => "Tagihan {$period} dibatalkan; perlu direview terlebih dahulu."]);
             }
+            if ($invoice && $invoice->isFailedDues()) {
+                throw ValidationException::withMessages(['start_period' => "Tagihan {$period} sudah melewati jatuh tempo dan dinyatakan gagal bayar, sehingga tidak dapat dibayar."]);
+            }
             $amount = $this->cents((string) ($invoice?->amount ?? $type->default_amount));
             $paid = $this->cents((string) ($invoice?->paid_amount ?? '0'));
             $remaining = max(0, $amount - $paid);

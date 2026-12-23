@@ -280,6 +280,7 @@ class MemberSelfServiceController extends Controller
 
         abort_unless($invoice->cooperative_member_id === $member->id, 403);
         abort_unless($invoice->loadMissing('contributionType')->isSavingsDues(), 404);
+        abort_if($invoice->isFailedDues(), 422, CooperativeDuesInvoice::FAILED_PAYMENT_MESSAGE);
         abort_unless(in_array($invoice->status, ['UNPAID', 'PARTIAL']), 422, 'Invoice sudah lunas.');
 
         $payment = $this->pendingPaymentForInvoice($request, $member, $invoice);
@@ -471,10 +472,13 @@ class MemberSelfServiceController extends Controller
         try {
             $payment = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $member, $disk, &$proofPath): CooperativePayment {
                 $invoice = CooperativeDuesInvoice::query()
+                    ->with('contributionType')
                     ->where('cooperative_member_id', $member->id)
                     ->whereIn('status', ['UNPAID', 'PARTIAL'])
                     ->lockForUpdate()
                     ->findOrFail($request->validated('cooperative_dues_invoice_id'));
+
+                abort_if($invoice->isFailedDues(), 422, CooperativeDuesInvoice::FAILED_PAYMENT_MESSAGE);
 
                 $proofPath = $request->file('proof')->store('cooperative/payment-proofs/'.$member->id, $disk);
                 abort_unless(is_string($proofPath) && $proofPath !== '', 503, 'Bukti belum tersimpan. Silakan coba lagi.');

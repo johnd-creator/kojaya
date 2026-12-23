@@ -30,6 +30,23 @@ All notable changes to the Kojaya application are documented here.
   critical, high, and unknown advisories are cleared, with medium/low residual
   risk documented in the release-readiness report.
 
+## [1.1.3] - 2026-12-23
+
+### Changed
+
+- Monthly mandatory dues (`WAJIB`) that remain `UNPAID` or `PARTIAL` past their
+  fifth-day due date (from the sixth of the following month) are now marked
+  `FAILED` by `cooperative:fail-overdue-dues` (scheduled daily at `00:05`) and
+  can no longer be paid across admin, member portal, advance payment, and API
+  flows. Failed invoices create no payments or ledger entries, so member savings
+  totals reflect only actually paid amounts.
+- Admin dues index reports `failed_count` and excludes `FAILED` invoices from
+  `total_outstanding`. Member portal savings displays `Gagal dibayar` status,
+  `failed_invoices` summary count, and hides payment actions on failed dues.
+
+No application migration is added. Set `APP_VERSION=1.1.3` during deployment.
+Tag/release publication and server deployment are tracked separately.
+
 ## [1.1.2] - 2026-12-21
 
 ### Security

@@ -72,8 +72,9 @@ class CooperativeDuesController extends Controller
             'COUNT(*) as total_invoices,
              COALESCE(SUM(amount), 0) as total_nominal,
              COALESCE(SUM(paid_amount), 0) as total_paid,
-             COALESCE(SUM(CASE WHEN amount - paid_amount > 0 THEN amount - paid_amount ELSE 0 END), 0) as total_outstanding,
-             SUM(CASE WHEN status IN (\'PAID\', \'VOID\') THEN 1 ELSE 0 END) as paid_count'
+             COALESCE(SUM(CASE WHEN status IN (\'UNPAID\', \'PARTIAL\') AND amount - paid_amount > 0 THEN amount - paid_amount ELSE 0 END), 0) as total_outstanding,
+             SUM(CASE WHEN status IN (\'PAID\', \'VOID\') THEN 1 ELSE 0 END) as paid_count,
+             SUM(CASE WHEN status = \'FAILED\' THEN 1 ELSE 0 END) as failed_count'
         )->first();
 
         $collectionWindow = $duesService->autodebitWindow($period);
@@ -92,6 +93,7 @@ class CooperativeDuesController extends Controller
                 'total_paid' => (float) ($aggregate->total_paid ?? 0),
                 'total_outstanding' => (float) ($aggregate->total_outstanding ?? 0),
                 'paid_count' => (int) ($aggregate->paid_count ?? 0),
+                'failed_count' => (int) ($aggregate->failed_count ?? 0),
             ],
             'contributionTypes' => CooperativeContributionType::query()
                 ->savingsDues()
@@ -134,13 +136,21 @@ class CooperativeDuesController extends Controller
 
         $invoices = CooperativeDuesInvoice::query()
             ->forActiveMembers()
+            ->with('contributionType')
             ->whereIn('id', $request->validated('invoice_ids'))
             ->whereIn('status', ['UNPAID', 'PARTIAL']);
         $scopeService->scopeVisibleTo($invoices, $request->user());
-        DB::transaction(function () use ($invoices, $requestedAmount, $request, $paymentService, &$paidCount): void {
+        $skippedFailed = 0;
+        DB::transaction(function () use ($invoices, $requestedAmount, $request, $paymentService, &$paidCount, &$skippedFailed): void {
             $invoices = $invoices->orderBy('id')->lockForUpdate()->get();
 
             foreach ($invoices as $invoice) {
+                if ($invoice->isFailedDues()) {
+                    $skippedFailed++;
+
+                    continue;
+                }
+
                 $remainingAmount = (float) $invoice->amount - (float) $invoice->paid_amount;
 
                 if ($remainingAmount <= 0) {
@@ -169,7 +179,11 @@ class CooperativeDuesController extends Controller
         });
 
         if ($paidCount === 0) {
-            return back()->with('error', 'Tidak ada tagihan belum lunas yang dapat ditandai sudah membayar.');
+            $message = $skippedFailed > 0
+                ? CooperativeDuesInvoice::FAILED_PAYMENT_MESSAGE
+                : 'Tidak ada tagihan belum lunas yang dapat ditandai sudah membayar.';
+
+            return back()->with('error', $message);
         }
 
         return back()->with('success', "{$paidCount} tagihan ditandai sudah membayar.");
@@ -255,7 +269,7 @@ class CooperativeDuesController extends Controller
                 'COUNT(*) as total_invoices,
                  COALESCE(SUM(amount), 0) as total_nominal,
                  COALESCE(SUM(paid_amount), 0) as total_paid,
-                 COALESCE(SUM(CASE WHEN amount - paid_amount > 0 THEN amount - paid_amount ELSE 0 END), 0) as total_outstanding'
+                 COALESCE(SUM(CASE WHEN status IN (\'UNPAID\', \'PARTIAL\') AND amount - paid_amount > 0 THEN amount - paid_amount ELSE 0 END), 0) as total_outstanding'
             )
             ->first();
 

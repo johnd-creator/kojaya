@@ -92,6 +92,9 @@ class CooperativePaymentApiController extends Controller
                 });
                 abort_if($visibleInvoices->count() !== count($request->validated('invoice_ids')), 403, 'Semua invoice harus berada dalam organisasi yang sama.');
 
+                $failedInvoice = $invoices->first(fn (CooperativeDuesInvoice $invoice): bool => $invoice->isFailedDues());
+                abort_if($failedInvoice !== null, 422, CooperativeDuesInvoice::FAILED_PAYMENT_MESSAGE);
+
                 foreach ($invoices as $invoice) {
                     $remainingAmount = round((float) $invoice->amount - (float) $invoice->paid_amount, 2);
 

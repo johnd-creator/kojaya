@@ -3253,6 +3253,13 @@ the following month: December 2026 is due 2027-01-05, January 2027 is due
 2027-02-05. Member clients display the stored `due_date`; existing invoices
 retain their recorded dates. The bank collection window remains separate.
 
+Unpaid or partial monthly mandatory dues (`WAJIB`) past their `due_date` (from
+the day after the fifth) are marked `FAILED` by `cooperative:fail-overdue-dues`
+(scheduled daily at `00:05`) and are immediately rejected from payment across
+member/admin endpoints (`422` on API routes) even before the scheduled run. No
+payment or ledger entry is created for failed invoices, so member savings totals
+reflect only actually paid amounts.
+
 ## Membership type and manual QRIS proof
 
 The member resource in profile, profile update and dashboard includes read-only

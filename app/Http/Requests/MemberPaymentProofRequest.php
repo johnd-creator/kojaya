@@ -28,6 +28,12 @@ class MemberPaymentProofRequest extends FormRequest
                         return;
                     }
 
+                    if ($invoice->isFailedDues()) {
+                        $fail(\App\Models\CooperativeDuesInvoice::FAILED_PAYMENT_MESSAGE);
+
+                        return;
+                    }
+
                     if (! in_array($invoice->status, ['UNPAID', 'PARTIAL'], true)) {
                         $fail('Invoice sudah lunas.');
                     }

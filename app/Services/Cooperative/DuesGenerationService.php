@@ -71,6 +71,22 @@ class DuesGenerationService
         return $month->addMonth()->day(5)->startOfDay();
     }
 
+    /**
+     * Tandai tagihan Simpanan Wajib yang belum lunas dan sudah melewati tanggal jatuh tempo menjadi FAILED.
+     * Saldo simpanan anggota tidak bertambah karena tidak ada pembayaran/jurnal ledger yang dibuat.
+     */
+    public function markOverdueWajibAsFailed(?CarbonImmutable $asOf = null): int
+    {
+        $cutoff = $asOf ?? CarbonImmutable::now();
+
+        return CooperativeDuesInvoice::query()
+            ->overdueWajib($cutoff)
+            ->update([
+                'status' => CooperativeDuesInvoice::STATUS_FAILED,
+                'updated_at' => $cutoff,
+            ]);
+    }
+
     public function catchUpCurrentPeriod(CooperativeMember $member): int
     {
         $period = CarbonImmutable::now()->format('Y-m');

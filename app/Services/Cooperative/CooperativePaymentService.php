@@ -41,6 +41,12 @@ class CooperativePaymentService
             ]);
         }
 
+        if ($invoice && $invoice->isFailedDues()) {
+            throw ValidationException::withMessages([
+                'cooperative_dues_invoice_id' => CooperativeDuesInvoice::FAILED_PAYMENT_MESSAGE,
+            ]);
+        }
+
         if ($contributionType && in_array($contributionType->code, ['POKOK', 'WAJIB'], true)) {
             $expectedAmount = round((float) $contributionType->default_amount, 2);
             $submittedAmount = round((float) $data['amount'], 2);
@@ -556,13 +562,16 @@ class CooperativePaymentService
             return null;
         }
 
-        $invoice = CooperativeDuesInvoice::query()
+        $invoices = CooperativeDuesInvoice::query()
+            ->with('contributionType')
             ->where('cooperative_member_id', $data['cooperative_member_id'])
             ->where('cooperative_contribution_type_id', $data['cooperative_contribution_type_id'])
             ->whereIn('status', ['UNPAID', 'PARTIAL'])
             ->orderBy('period')
             ->orderBy('id')
-            ->first();
+            ->get();
+
+        $invoice = $invoices->first(fn (CooperativeDuesInvoice $candidate): bool => ! $candidate->isFailedDues());
 
         if ($invoice) {
             $data['cooperative_dues_invoice_id'] = $invoice->id;

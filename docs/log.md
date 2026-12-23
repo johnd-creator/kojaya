@@ -2164,3 +2164,15 @@ CooperativeFeatureTest (June 10 instead of June 5). The page assertion now
 matches the accepted rule, and a model-date assertion verifies persistence
 portably across SQLite/PostgreSQL. The focused regression passed 1 test / 25
 assertions; Pint passed. Full CI remains required on the follow-up commit.
+
+## 2026-12-23 — Overdue mandatory dues marked FAILED
+
+Monthly mandatory dues (`WAJIB`) that remain `UNPAID` or `PARTIAL` past their
+`due_date` (after the fifth of the following month) are now declared `FAILED`
+and can no longer be paid. Added `STATUS_FAILED` and past-due helpers on
+`CooperativeDuesInvoice`, `markOverdueWajibAsFailed()` on
+`DuesGenerationService`, the `cooperative:fail-overdue-dues` command scheduled
+daily at `00:05`, payment guards across admin/member/API/advance services, and
+status statements on the admin dues and member savings views. Failed invoices
+never generate payments or ledger entries, so member savings totals only count
+what was actually paid.

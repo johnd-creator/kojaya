@@ -101,6 +101,7 @@ const props = defineProps<{
     total_paid: number;
     total_outstanding: number;
     paid_count: number;
+    failed_count?: number;
   };
 }>();
 
@@ -179,9 +180,12 @@ watch(memberSearch, () => {
 
 const remainingAmount = (invoice: any): number =>
   Number(invoice.amount ?? 0) - Number(invoice.paid_amount ?? 0);
+const isFailedInvoice = (invoice: any): boolean =>
+  invoice.status === "FAILED";
 const isPayable = (invoice: any): boolean =>
   invoice.status !== "PAID" &&
   invoice.status !== "VOID" &&
+  !isFailedInvoice(invoice) &&
   remainingAmount(invoice) > 0;
 
 const payableInvoiceIds = computed<number[]>(() =>
@@ -274,6 +278,7 @@ const statusOptions: Array<{ value: string; label: string; tone: Tone }> = [
   { value: "UNPAID", label: "Belum bayar", tone: "rose" },
   { value: "PARTIAL", label: "Sebagian", tone: "amber" },
   { value: "PAID", label: "Lunas", tone: "emerald" },
+  { value: "FAILED", label: "Gagal Bayar", tone: "rose" },
   { value: "VOID", label: "Void", tone: "zinc" },
 ];
 
@@ -318,6 +323,7 @@ const statusTone = (status: string): Tone => {
     case "PARTIAL":
       return "amber";
     case "UNPAID":
+    case "FAILED":
       return "rose";
     case "VOID":
       return "zinc";
@@ -365,12 +371,14 @@ const summary = computed(() => {
     total_paid: 0,
     total_outstanding: 0,
     paid_count: 0,
+    failed_count: 0,
   };
   const totalNominal = Number(stats.total_nominal) || 0;
   const totalPaid = Number(stats.total_paid) || 0;
   const totalOutstanding = Number(stats.total_outstanding) || 0;
   const totalInvoices = Number(stats.total_invoices) || 0;
   const paidCount = Number(stats.paid_count) || 0;
+  const failedCount = Number(stats.failed_count) || 0;
   const collectionRate =
     totalNominal > 0 ? (totalPaid / totalNominal) * 100 : 0;
   return {
@@ -379,6 +387,7 @@ const summary = computed(() => {
     totalPaid,
     totalOutstanding,
     paidCount,
+    failedCount,
     collectionRate,
     selectedCount: selectedInvoiceIds.value.length,
     currentPageCount: props.invoices?.data?.length ?? 0,
@@ -426,7 +435,10 @@ const kpiCards = computed(() => [
         status: "OPEN",
       },
     }).url,
-    meta: "Tagihan belum & sebagian dibayar",
+    meta:
+      summary.value.failedCount > 0
+        ? `Tagihan belum & sebagian dibayar · ${summary.value.failedCount} gagal bayar`
+        : "Tagihan belum & sebagian dibayar",
   },
 ]);
 </script>
@@ -1026,8 +1038,8 @@ const kpiCards = computed(() => [
                   </td>
                   <td class="px-4 py-3">
                     <StatusPill
-                      :tone="statusTone(invoice.status)"
-                      :label="statusLabel(invoice.status)"
+                      :tone="statusTone(isFailedInvoice(invoice) ? 'FAILED' : invoice.status)"
+                      :label="statusLabel(isFailedInvoice(invoice) ? 'FAILED' : invoice.status)"
                     />
                   </td>
                   <td
@@ -1090,6 +1102,12 @@ const kpiCards = computed(() => [
                       <RotateCcw class="mr-1.5 size-3.5" />
                       Belum Bayar
                     </Button>
+                    <span
+                      v-else-if="isFailedInvoice(invoice)"
+                      class="text-xs font-medium text-rose-600 dark:text-rose-400"
+                    >
+                      Tidak dapat dibayar
+                    </span>
                     <span v-else class="text-xs text-zinc-400">—</span>
                   </td>
                 </tr>

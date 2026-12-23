@@ -407,6 +407,7 @@ class MemberPortalController extends Controller
                     'total_invoices' => 0,
                     'paid_invoices' => 0,
                     'open_invoices' => 0,
+                    'failed_invoices' => 0,
                     'total_amount' => 0.0,
                     'paid_amount' => 0.0,
                     'outstanding_amount' => 0.0,
@@ -416,6 +417,7 @@ class MemberPortalController extends Controller
         }
 
         $invoices = $member->invoices()
+            ->with('contributionType')
             ->where('cooperative_contribution_type_id', $wajibType->id)
             ->orderByDesc('period')
             ->limit(24)
@@ -425,6 +427,8 @@ class MemberPortalController extends Controller
             $amount = (float) $invoice->amount;
             $paidAmount = (float) $invoice->paid_amount;
             $remainingAmount = max($amount - $paidAmount, 0);
+            $isFailed = $invoice->isFailedDues();
+            $displayStatus = $isFailed ? CooperativeDuesInvoice::STATUS_FAILED : $invoice->status;
 
             return [
                 'id' => $invoice->id,
@@ -434,23 +438,29 @@ class MemberPortalController extends Controller
                 'paid_amount' => $paidAmount,
                 'remaining_amount' => $remainingAmount,
                 'due_date' => $invoice->due_date?->toDateString(),
-                'status' => $invoice->status,
-                'status_label' => $this->invoiceStatusLabel($invoice->status),
+                'status' => $displayStatus,
+                'status_label' => $this->invoiceStatusLabel($displayStatus),
                 'is_paid' => $invoice->status === 'PAID',
+                'is_failed' => $isFailed,
+                'is_payable' => in_array($invoice->status, ['UNPAID', 'PARTIAL'], true) && ! $isFailed && $remainingAmount > 0,
             ];
         })->values()->all();
 
         $totalAmount = (float) $invoices->sum('amount');
         $paidAmount = (float) $invoices->sum('paid_amount');
+        $openInvoices = $invoices->filter(fn (CooperativeDuesInvoice $invoice): bool => in_array($invoice->status, ['UNPAID', 'PARTIAL'], true) && ! $invoice->isFailedDues());
+        $failedInvoices = $invoices->filter(fn (CooperativeDuesInvoice $invoice): bool => $invoice->isFailedDues());
+        $outstandingAmount = (float) $openInvoices->sum(fn (CooperativeDuesInvoice $invoice): float => max((float) $invoice->amount - (float) $invoice->paid_amount, 0));
 
         return [
             'summary' => [
                 'total_invoices' => $invoices->count(),
                 'paid_invoices' => $invoices->where('status', 'PAID')->count(),
-                'open_invoices' => $invoices->whereIn('status', ['UNPAID', 'PARTIAL'])->count(),
+                'open_invoices' => $openInvoices->count(),
+                'failed_invoices' => $failedInvoices->count(),
                 'total_amount' => $totalAmount,
                 'paid_amount' => $paidAmount,
-                'outstanding_amount' => max($totalAmount - $paidAmount, 0),
+                'outstanding_amount' => $outstandingAmount,
             ],
             'invoices' => $mapped,
         ];
@@ -483,6 +493,7 @@ class MemberPortalController extends Controller
             'PAID' => 'Sudah dibayar',
             'PARTIAL' => 'Dibayar sebagian',
             'UNPAID' => 'Belum dibayar',
+            'FAILED' => 'Gagal dibayar',
             'VOID' => 'Dibatalkan',
             default => $status,
         };
@@ -630,9 +641,14 @@ class MemberPortalController extends Controller
     {
         $member = $this->memberOrAbort($request);
         $invoice = CooperativeDuesInvoice::query()
+            ->with('contributionType')
             ->where('cooperative_member_id', $member->id)
-            ->whereIn('status', ['UNPAID', 'PARTIAL'])
+            ->whereIn('status', ['UNPAID', 'PARTIAL', CooperativeDuesInvoice::STATUS_FAILED])
             ->findOrFail($request->validated('cooperative_dues_invoice_id'));
+
+        if ($invoice->isFailedDues()) {
+            return back()->with('error', CooperativeDuesInvoice::FAILED_PAYMENT_MESSAGE);
+        }
 
         $proofPath = $request->file('proof')->store('cooperative/payment-proofs/'.$member->id, config('filesystems.payment_proof_disk', \App\Services\Cooperative\CooperativePaymentService::PROOF_DISK));
 
@@ -685,9 +701,16 @@ class MemberPortalController extends Controller
         $channel = strtoupper($data['channel'] ?? 'QRIS');
 
         $invoice = CooperativeDuesInvoice::query()
+            ->with('contributionType')
             ->where('cooperative_member_id', $member->id)
-            ->whereIn('status', ['UNPAID', 'PARTIAL'])
+            ->whereIn('status', ['UNPAID', 'PARTIAL', CooperativeDuesInvoice::STATUS_FAILED])
             ->findOrFail($data['cooperative_dues_invoice_id']);
+
+        if ($invoice->isFailedDues()) {
+            return response()->json([
+                'message' => CooperativeDuesInvoice::FAILED_PAYMENT_MESSAGE,
+            ], 422);
+        }
 
         $payment = $invoice->payments()
             ->where('status', 'PENDING')

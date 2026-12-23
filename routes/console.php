@@ -18,6 +18,8 @@ Schedule::command('expiry:check')->dailyAt('08:00');
 
 // Cooperative monthly dues generation
 Schedule::command('cooperative:generate-monthly-dues')->monthlyOn(1, '03:00');
+// Mark overdue monthly mandatory dues (past due date) as FAILED
+Schedule::command('cooperative:fail-overdue-dues')->dailyAt('00:05')->withoutOverlapping();
 
 // Sanctum token hygiene
 Schedule::command('sanctum:prune-expired --hours=24')->dailyAt('01:00');

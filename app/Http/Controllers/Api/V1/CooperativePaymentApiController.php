@@ -80,7 +80,7 @@ class CooperativePaymentApiController extends Controller
                 $invoices = CooperativeDuesInvoice::query()
                     ->with(['member', 'contributionType'])
                     ->whereIn('id', $request->validated('invoice_ids'))
-                    ->whereIn('status', ['UNPAID', 'PARTIAL'])
+                    ->whereIn('status', ['UNPAID', 'PARTIAL', CooperativeDuesInvoice::STATUS_FAILED])
                     ->lockForUpdate()
                     ->get();
 
@@ -91,6 +91,9 @@ class CooperativePaymentApiController extends Controller
                     return $memberQuery->exists();
                 });
                 abort_if($visibleInvoices->count() !== count($request->validated('invoice_ids')), 403, 'Semua invoice harus berada dalam organisasi yang sama.');
+
+                $failedInvoice = $invoices->first(fn (CooperativeDuesInvoice $invoice): bool => $invoice->isFailedDues());
+                abort_if($failedInvoice !== null, 422, CooperativeDuesInvoice::FAILED_PAYMENT_MESSAGE);
 
                 foreach ($invoices as $invoice) {
                     $remainingAmount = round((float) $invoice->amount - (float) $invoice->paid_amount, 2);

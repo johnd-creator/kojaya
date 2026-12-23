@@ -2147,3 +2147,8 @@ execution, controller/domain date consistency and preservation of old dates.
 Local validation: Pint passed; dues operational cycle and advance-payment
 regressions passed 24 tests / 275 assertions on SQLite `:memory:`. No shared or
 production database was modified. Publication/deployment follow PR CI.
+The first PR run detected a newly published CommonMark advisory. The targeted
+lockfile update moves only league/commonmark from 2.10.14 to 2.11.1; no packages
+are added and root constraints/audit policy remain unchanged.
+After vendor synchronization, the dues/advance/documentation suites passed
+45 tests / 498 assertions on isolated SQLite `:memory:`; the locked audit is clean.

@@ -2152,3 +2152,10 @@ lockfile update moves only league/commonmark from 2.10.14 to 2.11.1; no packages
 are added and root constraints/audit policy remain unchanged.
 After vendor synchronization, the dues/advance/documentation suites passed
 45 tests / 498 assertions on isolated SQLite `:memory:`; the locked audit is clean.
+The next audit also detected npm advisories. The targeted lockfile updates
+Axios to 1.23.0, parse5 to 8.1.1 (including its entities dependency), and
+postcss-selector-parser to 6.1.6. No new package paths or root constraints are
+added; unused transitive packages are removed by npm. The npm audit is clean.
+Build and TypeScript passed; Markdown renderer tests passed 15 cases, dependency
+security tests passed 18 cases, and the two advance/payment UI regressions passed
+across their desktop/tablet/mobile viewports using synthetic HTTP fixtures.

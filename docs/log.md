@@ -2159,3 +2159,8 @@ added; unused transitive packages are removed by npm. The npm audit is clean.
 Build and TypeScript passed; Markdown renderer tests passed 15 cases, dependency
 security tests passed 18 cases, and the two advance/payment UI regressions passed
 across their desktop/tablet/mobile viewports using synthetic HTTP fixtures.
+The full PR run then found one remaining legacy integration expectation in
+CooperativeFeatureTest (June 10 instead of June 5). The page assertion now
+matches the accepted rule, and a model-date assertion verifies persistence
+portably across SQLite/PostgreSQL. The focused regression passed 1 test / 25
+assertions; Pint passed. Full CI remains required on the follow-up commit.

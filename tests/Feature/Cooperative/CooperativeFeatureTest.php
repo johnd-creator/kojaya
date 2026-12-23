@@ -458,7 +458,7 @@ class CooperativeFeatureTest extends TestCase
                 ->where('filters.status', '')
                 ->where('monthlyDuesInfo.title', 'Simpanan Wajib Mei 2026')
                 ->where('monthlyDuesInfo.amount', 50000)
-                ->where('monthlyDuesInfo.due_date', '2026-06-10')
+                ->where('monthlyDuesInfo.due_date', '2026-06-05')
                 ->has('invoices.data', 1)
             );
 
@@ -468,6 +468,12 @@ class CooperativeFeatureTest extends TestCase
             'period' => '2026-05',
             'status' => 'UNPAID',
         ]);
+        $invoice = CooperativeDuesInvoice::query()
+            ->where('cooperative_member_id', $member->id)
+            ->where('cooperative_contribution_type_id', $type->id)
+            ->where('period', '2026-05')
+            ->firstOrFail();
+        $this->assertSame('2026-06-05', $invoice->due_date->toDateString());
     }
 
     public function test_dues_page_does_not_backbill_members_before_join_month(): void

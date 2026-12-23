@@ -2134,3 +2134,16 @@ and full-suite validation remain CI gates before merge/publication.
 
 Source version and changelog prepare v1.1.2. QA and production deployment
 remain separate from source tests and release publication.
+
+## 2026-12-22 — Monthly dues due on the fifth
+
+Monthly dues now use the fifth day of the following month instead of the
+tenth. December 2026 maps to 2027-01-05; January 2027 maps to 2027-02-05.
+Existing invoices keep their stored dates through the generator's idempotent
+firstOrCreate flow. No production/shared database dates are rewritten.
+The bank collection window remains unchanged (25th through the following 7th).
+Regression coverage includes year rollover, February/leap years, month-end
+execution, controller/domain date consistency and preservation of old dates.
+Local validation: Pint passed; dues operational cycle and advance-payment
+regressions passed 24 tests / 275 assertions on SQLite `:memory:`. No shared or
+production database was modified. Publication/deployment follow PR CI.

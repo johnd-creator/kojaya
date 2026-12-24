@@ -23,6 +23,8 @@ class CooperativeDuesInvoice extends Model
 
     public const STATUS_FAILED = 'FAILED';
 
+    public const DUE_TIMEZONE = 'Asia/Jakarta';
+
     public const FAILED_PAYMENT_MESSAGE = 'Iuran simpanan wajib sudah melewati batas pembayaran tanggal 5 dan dinyatakan gagal bayar, sehingga tidak dapat dibayar lagi.';
 
     protected $fillable = [
@@ -95,7 +97,9 @@ class CooperativeDuesInvoice extends Model
             return false;
         }
 
-        $today = ($asOf ?? CarbonImmutable::now())->toDateString();
+        $today = ($asOf ?? CarbonImmutable::now(self::DUE_TIMEZONE))
+            ->setTimezone(self::DUE_TIMEZONE)
+            ->toDateString();
 
         return $this->due_date->toDateString() < $today;
     }
@@ -107,7 +111,9 @@ class CooperativeDuesInvoice extends Model
 
     public function scopeOverdueWajib(Builder $query, ?CarbonImmutable $asOf = null): Builder
     {
-        $today = ($asOf ?? CarbonImmutable::now())->toDateString();
+        $today = ($asOf ?? CarbonImmutable::now(self::DUE_TIMEZONE))
+            ->setTimezone(self::DUE_TIMEZONE)
+            ->toDateString();
 
         return $query
             ->whereIn('status', [self::STATUS_UNPAID, self::STATUS_PARTIAL])

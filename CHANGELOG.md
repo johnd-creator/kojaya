@@ -30,6 +30,19 @@ All notable changes to the Kojaya application are documented here.
   critical, high, and unknown advisories are cleared, with medium/low residual
   risk documented in the release-readiness report.
 
+## [1.1.4] - 2026-12-24
+
+### Fixed
+
+- Run `cooperative:fail-overdue-dues` daily at `00:00` `Asia/Jakarta` (WIB)
+  instead of `00:05` `UTC` (`07:05` WIB), and evaluate overdue `WAJIB` date
+  cutoffs in `Asia/Jakarta` so unpaid/partial mandatory dues transition to
+  `FAILED` right after `23:59:59` WIB on the fifth (at `00:00` WIB on the
+  sixth).
+
+No application migration is added. Set `APP_VERSION=1.1.4` during deployment.
+Tag/release publication and server deployment are tracked separately.
+
 ## [1.1.3] - 2026-12-23
 
 ### Changed

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\CooperativeDuesInvoice;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -18,8 +19,11 @@ Schedule::command('expiry:check')->dailyAt('08:00');
 
 // Cooperative monthly dues generation
 Schedule::command('cooperative:generate-monthly-dues')->monthlyOn(1, '03:00');
-// Mark overdue monthly mandatory dues (past due date) as FAILED
-Schedule::command('cooperative:fail-overdue-dues')->dailyAt('00:05')->withoutOverlapping();
+// Mark overdue monthly mandatory dues (past due date) as FAILED right at 00:00 WIB (end of the 5th)
+Schedule::command('cooperative:fail-overdue-dues')
+    ->dailyAt('00:00')
+    ->timezone(CooperativeDuesInvoice::DUE_TIMEZONE)
+    ->withoutOverlapping();
 
 // Sanctum token hygiene
 Schedule::command('sanctum:prune-expired --hours=24')->dailyAt('01:00');

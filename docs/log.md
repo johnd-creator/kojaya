@@ -2176,3 +2176,12 @@ daily at `00:05`, payment guards across admin/member/API/advance services, and
 status statements on the admin dues and member savings views. Failed invoices
 never generate payments or ledger entries, so member savings totals only count
 what was actually paid.
+
+## 2026-12-24 — Align overdue dues cutoff to 00:00 WIB (v1.1.4)
+
+Because `config/app.php` runs in `UTC`, scheduling
+`cooperative:fail-overdue-dues` at `00:05` without a timezone caused it to run
+at `07:05` WIB on the sixth. The scheduler now runs at `00:00` `Asia/Jakarta`
+(`17:00` UTC on the fifth), and `scopeOverdueWajib()`, `isPastDueForWajib()`,
+and `markOverdueWajibAsFailed()` evaluate date cutoffs in `Asia/Jakarta`.
+Source version bumped to `v1.1.4`.

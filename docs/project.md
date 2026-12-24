@@ -7,7 +7,7 @@
 - **Kojayaku** - Aplikasi Anggota untuk cek simpanan, pinjaman, poin, transaksi
 
 **Type:** Integrated Cooperative Management System
-**Version:** 1.1.3 (source; deployment is tracked separately)
+**Version:** 1.1.4 (source; deployment is tracked separately)
 **Status:** Internal Alpha / Active Development
 **Start Date:** February 2026
 **Repository:** https://github.com/johnd-creator/kojaya.git
@@ -22,13 +22,13 @@ internal-alpha baseline toward operationally verified `v0.1.x` and a scoped
 
 The latest deployments verified in this task are `v1.1.1` at `0e2e5f9a` on QA
 and `v1.1.0` at `e2419a62` on production. Subsequent deployments are tracked
-separately. The current source version is `v1.1.3`, marking overdue monthly
-mandatory dues (`WAJIB`) past the fifth-day deadline as `FAILED` and blocking
-payment across admin/member/API flows. Set `APP_VERSION=1.1.3` only for that
-reviewed build;
+separately. The current source version is `v1.1.4`, aligning the overdue
+mandatory dues (`WAJIB`) cutoff and `cooperative:fail-overdue-dues` schedule to
+`00:00` `Asia/Jakarta` (WIB) right after the fifth. Set `APP_VERSION=1.1.4`
+only for that reviewed build;
 source preparation does not establish tag, release or deployment completion.
 The login footer and sidebar footer share this configured version through
-Inertia. The default source application version is `1.1.3`.
+Inertia. The default source application version is `1.1.4`.
 After changing the configured version, rebuild the configuration cache if
 enabled. Create the annotated tag on the release commit and push it alongside
 the reviewed release. A local tag alone does not publish a GitHub release.

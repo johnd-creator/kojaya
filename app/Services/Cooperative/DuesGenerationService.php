@@ -77,13 +77,14 @@ class DuesGenerationService
      */
     public function markOverdueWajibAsFailed(?CarbonImmutable $asOf = null): int
     {
-        $cutoff = $asOf ?? CarbonImmutable::now();
+        $cutoff = ($asOf ?? CarbonImmutable::now(CooperativeDuesInvoice::DUE_TIMEZONE))
+            ->setTimezone(CooperativeDuesInvoice::DUE_TIMEZONE);
 
         return CooperativeDuesInvoice::query()
             ->overdueWajib($cutoff)
             ->update([
                 'status' => CooperativeDuesInvoice::STATUS_FAILED,
-                'updated_at' => $cutoff,
+                'updated_at' => $cutoff->utc(),
             ]);
     }
 

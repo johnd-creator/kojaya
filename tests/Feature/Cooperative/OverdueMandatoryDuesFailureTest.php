@@ -97,8 +97,8 @@ class OverdueMandatoryDuesFailureTest extends TestCase
             'status' => 'UNPAID',
         ]);
 
-        // On the due date itself (2026-11-05), October dues are NOT failed yet.
-        $this->travelTo(CarbonImmutable::parse('2026-11-05 23:59:59'));
+        // On the due date itself (2026-11-05 23:59:59 WIB = 16:59:59 UTC), October dues are NOT failed yet.
+        $this->travelTo(CarbonImmutable::parse('2026-11-05 23:59:59', 'Asia/Jakarta')->utc());
         $this->artisan('cooperative:fail-overdue-dues')->assertSuccessful();
 
         $this->assertSame('UNPAID', $unpaidWajib->refresh()->status);
@@ -106,8 +106,8 @@ class OverdueMandatoryDuesFailureTest extends TestCase
         $this->assertSame('PAID', $paidWajib->refresh()->status);
         $this->assertSame('UNPAID', $pokok->refresh()->status);
 
-        // One day later (2026-11-06), October dues become FAILED without creating payments or ledger entries.
-        $this->travelTo(CarbonImmutable::parse('2026-11-06 00:05:00'));
+        // Immediately at midnight WIB (2026-11-06 00:00:00 WIB = 2026-11-05 17:00:00 UTC), October dues become FAILED.
+        $this->travelTo(CarbonImmutable::parse('2026-11-06 00:00:00', 'Asia/Jakarta')->utc());
         $this->artisan('cooperative:fail-overdue-dues')->assertSuccessful();
 
         $this->assertSame('FAILED', $unpaidWajib->refresh()->status);
@@ -125,7 +125,8 @@ class OverdueMandatoryDuesFailureTest extends TestCase
             ->first(fn ($event): bool => str_contains($event->command ?? '', 'cooperative:fail-overdue-dues'));
 
         $this->assertNotNull($event);
-        $this->assertSame('5 0 * * *', $event->expression);
+        $this->assertSame('0 0 * * *', $event->expression);
+        $this->assertSame('Asia/Jakarta', $event->timezone);
     }
 
     public function test_past_due_and_failed_wajib_invoices_cannot_be_paid_across_services_and_endpoints(): void

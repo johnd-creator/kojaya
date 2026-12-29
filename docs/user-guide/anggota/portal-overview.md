@@ -25,7 +25,7 @@ screenshot_entries:
 related_articles:
   - anggota-payment-flow
   - anggota-loan-flow
-last_reviewed_commit: b20cd587
+last_reviewed_commit: a6478490
 status: published
 sort_order: 10
 ---
@@ -52,7 +52,7 @@ pembayaran, dan notifikasi.
 
 ## Langkah penggunaan
 
-1. Masuk ke aplikasi menggunakan akun anggota.
+1. Masuk ke portal web menggunakan akun anggota. Jika diminta melengkapi data keanggotaan, ikuti petunjuk dan tunggu verifikasi koperasi. Untuk penggunaan di ponsel, buka **Pusat Panduan → Panduan Android**.
 2. Pada halaman utama, Anda akan melihat **Dashboard** yang
    menampilkan ringkasan simpanan pokok, simpanan wajib, status
    keanggotaan, dan pintasan ke fitur finansial.
@@ -68,9 +68,6 @@ pembayaran, dan notifikasi.
    transaksi.
 8. Buka **Notifikasi** untuk melihat informasi tagihan, status
    pinjaman, dan pengumuman koperasi.
-9. Setelah login pertama kali, sistem akan meminta Anda melengkapi
-   data onboarding. Selesaikan onboarding agar semua fitur finansial
-   dapat diakses.
 
 ## Hasil yang diharapkan
 

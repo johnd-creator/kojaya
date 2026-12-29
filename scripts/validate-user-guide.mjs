@@ -470,7 +470,7 @@ async function main() {
 
   const articles = [];
   for (const file of files) {
-    const contents = readFileSync(file, "utf8");
+    const contents = readFileSync(file, "utf8").replace(/\r\n/g, "\n");
     const rel = relative(projectRoot, file);
     if (!contents.startsWith("---")) {
       continue;
@@ -637,7 +637,7 @@ async function main() {
 
       const imagePath = resolve(projectRoot, "public", image.href.slice(1));
       const publicRoot = resolve(projectRoot, "public", "docs/user-guide");
-      if (!imagePath.startsWith(`${publicRoot}/`) || !existsSync(imagePath)) {
+      if (!imagePath.startsWith(`${publicRoot}${sep}`) || !existsSync(imagePath)) {
         fail("broken_inline_images", `${article.file}: inline image \`${image.href}\` does not resolve to an existing public asset.`);
       }
     }

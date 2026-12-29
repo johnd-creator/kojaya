@@ -19,7 +19,7 @@ screenshot_entries:
   - anggota-loan-flow-mobile
 related_articles:
   - anggota-portal-overview
-last_reviewed_commit: b20cd587
+last_reviewed_commit: a6478490
 status: published
 sort_order: 30
 ---
@@ -48,9 +48,9 @@ tahapan sampai pencairan, tanpa harus datang ke kantor koperasi.
 1. Buka menu **Pinjaman** pada portal anggota.
 2. Pilih tab **Simulasi & Ajukan**.
 3. Isi jenis pinjaman, jumlah yang diinginkan, tenor (lama
-   pinjaman), tanggal angsuran pertama, tujuan pinjaman, dan
+   pinjaman), Tanggal Pembayaran Pertama, tujuan pinjaman, dan
    catatan tambahan bila ada.
-4. Tekan **Kirim Pengajuan**.
+4. Tekan **Kirim Pengajuan Pinjaman**.
 5. Setelah pengajuan terkirim, buka tab **Daftar Pinjaman &
    Riwayat** untuk memantau status.
 6. Setelah pinjaman disetujui dan dicairkan, buka detail pinjaman

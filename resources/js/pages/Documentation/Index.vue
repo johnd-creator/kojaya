@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { Head, Link } from "@inertiajs/vue3";
+import { Head, Link, usePage } from "@inertiajs/vue3";
 import {
   ArrowRight,
   ArrowUpRight,
   BookOpen,
   RotateCcw,
   Search,
+  Smartphone,
 } from "lucide-vue-next";
 import { computed, ref, watch } from "vue";
+import AndroidGuide from "@/components/Documentation/AndroidGuide.vue";
 import DocumentationSearch from "@/components/Documentation/DocumentationSearch.vue";
 import PageContainer from "@/components/PageContainer.vue";
 import AppLayout from "@/layouts/AppLayout.vue";
+import { index } from "@/routes/documentation";
 import type { BreadcrumbItem } from "@/types";
 
 type ArticleSummary = {
@@ -45,9 +48,17 @@ type InertiaPageProps = {
 
 const props = defineProps<InertiaPageProps>();
 
-const breadcrumbs: BreadcrumbItem[] = [
-  { title: "Pusat Panduan", href: "/documentation" },
-];
+const page = usePage();
+const androidUrl = index.url({ query: { platform: "android" } });
+const android = computed(
+  () =>
+    new URL(page.url, "https://localhost").searchParams.get("platform") ===
+    "android",
+);
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
+  { title: "Pusat Panduan", href: index.url() },
+  ...(android.value ? [{ title: "Panduan Android", href: androidUrl }] : []),
+]);
 
 const ROLE_LABELS: Record<string, string> = {
   all: "Semua",
@@ -296,9 +307,10 @@ function resetFilters(): void {
 
 <template>
   <AppLayout :breadcrumbs="breadcrumbs">
-    <Head title="Pusat Panduan" />
+    <Head :title="android ? 'Panduan Android' : 'Pusat Panduan'" />
+    <AndroidGuide v-if="android" />
 
-    <PageContainer variant="list" class="max-w-7xl">
+    <PageContainer v-else variant="list" class="max-w-7xl">
       <!-- HERO -->
       <section data-testid="documentation-hero" class="space-y-5">
         <div class="space-y-2">
@@ -316,11 +328,25 @@ function resetFilters(): void {
           <p
             class="max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400"
           >
-            Cari panduan penggunaan Kojaya berdasarkan aktivitas yang ingin Anda
-            kerjakan.
+            Pilih panduan Android untuk anggota atau cari langkah kerja di
+            portal web sesuai peran Anda.
           </p>
         </div>
 
+        <Link
+          :href="androidUrl"
+          class="group flex items-center gap-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950 hover:border-emerald-500 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-50"
+        >
+          <Smartphone aria-hidden="true" class="size-6 shrink-0" />
+          <span class="flex-1"
+            ><strong class="block">Panduan Android</strong>
+            <span class="text-sm"
+              >Masuk ke KojayaApp, bayar iuran, dan cek status pembayaran dengan
+              contoh layar.</span
+            ></span
+          >
+          <ArrowRight aria-hidden="true" class="size-5 shrink-0" />
+        </Link>
         <div
           v-if="props.searchEnabled"
           class="flex flex-col gap-3 lg:flex-row lg:items-center"

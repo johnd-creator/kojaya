@@ -108,7 +108,7 @@ function writeArticle(root, name, body, overrides = {}) {
     `sort_order: ${data.sort_order}`,
     "---",
   ].join("\n");
-  writeFileSync(file, `${frontmatter}\n\n${body}\n`);
+  writeFileSync(file, `${frontmatter}\n\n${body}\n`.replaceAll("\n", overrides.eol ?? "\n"));
   return file;
 }
 
@@ -303,6 +303,30 @@ test("validator fails on a baseline path in the body", () => {
     const result = runValidator(fx.root);
     assert.notEqual(result.code, 0);
     assert.match(combinedOutput(result), /baseline file/);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("CRLF articles resolve local images and still reject missing images", () => {
+  const fx = makeFixture((root) => {
+    writeArticle(root, "alpha", [
+      "## Tujuan",
+      "![Layar masuk](/docs/user-guide/android/login.png)",
+      "![Layar hilang](/docs/user-guide/android/missing.png)",
+    ].join("\n"), { eol: "\r\n" });
+    const directory = join(root, "public/docs/user-guide/android");
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(join(directory, "login.png"), "fixture");
+    writeContextualHelp(root, []);
+    writeInventory(root, ["alpha"]);
+    writeScreenshotManifest(root);
+    writePublicScreenshotManifest(root);
+  });
+  try {
+    const output = combinedOutput(runValidator(fx.root));
+    assert.match(output, /inline image.*missing\.png/);
+    assert.doesNotMatch(output, /cannot parse YAML|inline image.*login\.png/);
   } finally {
     fx.cleanup();
   }

@@ -17,7 +17,7 @@ screenshot_entries:
   - anggota-payment-flow-desktop
 related_articles:
   - anggota-portal-overview
-last_reviewed_commit: b20cd587
+last_reviewed_commit: a6478490
 status: published
 sort_order: 20
 ---
@@ -28,6 +28,10 @@ sort_order: 20
 
 Membantu anggota membayar iuran bulanan tepat waktu melalui
 aplikasi menggunakan kanal pembayaran digital.
+
+Iuran wajib jatuh tempo **tanggal 5 bulan berikutnya**. Contohnya, iuran Desember 2026 jatuh tempo 5 Januari 2027. Mulai 6 Januari pukul 00.00 WIB, sistem menjadwalkan perubahan tagihan yang belum lunas menjadi **Gagal bayar**.
+
+Untuk transfer atau QRIS dengan unggah bukti di KojayaApp, buka **Pusat Panduan → Panduan Android**. Kirim bukti lebih awal agar koperasi sempat memverifikasinya.
 
 ## Kapan digunakan
 
@@ -47,8 +51,8 @@ aplikasi menggunakan kanal pembayaran digital.
 2. Halaman Simpanan menampilkan seluruh tagihan iuran
    wajib bulanan, baik yang sudah lunas maupun yang belum
    dibayar. Pilih tagihan yang berstatus belum dibayar
-   atau dibayar sebagian. Tombol **Bayar** tersedia pada
-   tagihan yang masih memiliki sisa pembayaran.
+   atau dibayar sebagian. Tombol **Bayar** tersedia untuk
+   tagihan yang masih bisa dibayar.
 
    ![Halaman pembayaran iuran pada portal anggota](/docs/user-guide/screens/desktop/anggota-payment-flow-desktop.png)
 
@@ -78,6 +82,7 @@ Status tagihan di halaman Simpanan:
 - **Dibayar sebagian**: tagihan memiliki pembayaran namun
   masih ada sisa.
 - **Lunas**: tagihan telah dibayar penuh.
+- **Gagal bayar**: batas pembayaran sudah lewat. Tombol Bayar tidak tersedia. Jika dana sudah terkirim, jangan membayar ulang. Sampaikan periode, nominal, tanggal, dan nomor referensi kepada Admin Koperasi.
 
 Status pembayaran dapat dilihat oleh Admin Koperasi pada
 halaman Antrean Verifikasi Pembayaran.

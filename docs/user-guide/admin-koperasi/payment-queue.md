@@ -20,7 +20,7 @@ screenshot_entries:
 related_articles:
   - anggota-payment-flow
   - admin-koperasi-operational-dashboard
-last_reviewed_commit: b20cd587
+last_reviewed_commit: a6478490
 status: published
 sort_order: 40
 ---
@@ -71,7 +71,15 @@ digeser secara horizontal; di ponsel, pembayaran tampil sebagai daftar kartu.
 
 ### Bulan tagihan dan tunggakan
 
-Admin tetap memilih tagihan bulan yang dibayar. Keterangan ledger simpanan wajib menggunakan bulan/tahun tagihan, bukan tanggal transfer: **Simpanan Wajib Oktober 2026**, **Simpanan Wajib November 2026**, dan seterusnya; catatan pembayaran tetap disertakan. Beberapa tunggakan boleh dibayar pada hari/bulan yang sama. Tagihan yang sudah lunas tidak dapat dibayar lagi; nominal persetujuan tidak boleh melebihi sisa tagihan. Pengajuan duplikat tidak otomatis dialihkan ke bulan berikutnya.
+Cocokkan bukti dengan periode tagihan. Buku besar mengikuti bulan tagihan, meskipun tanggal transfer berbeda. Nominal persetujuan tidak boleh melebihi sisa tagihan. Pengajuan ganda tidak otomatis dialihkan ke bulan berikutnya.
+
+Iuran wajib jatuh tempo tanggal 5 bulan berikutnya. Periksa antrean sebelum akhir tanggal 5 WIB. Mulai pukul 00.00 WIB tanggal 6, sistem menjadwalkan perubahan tagihan belum lunas menjadi **Gagal bayar**. Tagihan lunas atau gagal tidak dapat dibayar lagi. Jika dana sudah masuk tetapi tagihan gagal, cocokkan mutasi dan bukti lalu minta peninjauan sebelum mengambil tindakan.
+
+### Mencatat pembayaran beberapa bulan
+
+Jika memiliki akses, buka daftar iuran dan pilih **Bayar beberapa bulan**. Pilih anggota, jenis simpanan, **Bulan awal**, dan **Jumlah bulan (1–12)**. Tinjau alokasi per bulan. Misalnya, empat bulan mulai Januari mencakup Januari sampai April. Bulan yang sudah lunas dilewati tanpa menambah Mei.
+
+Cocokkan total dengan dana yang diterima. Isi tanggal penerimaan dan metode pembayaran. Tekan **Konfirmasi uang diterima dan lunasi periode** hanya setelah dana diterima. Simpan kuitansi dan cek tiap periode sebelum mencatat pembayaran lain.
 
 Pembatalan di antrean hanya untuk pengajuan manual berstatus **Menunggu Verifikasi** yang belum dibukukan. Koreksi pembayaran yang sudah terverifikasi tetap mengikuti kewenangan koreksi ledger yang berlaku.
 

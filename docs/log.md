@@ -1,5 +1,11 @@
 # KojayaPro & Kojayaku - Development Log
 
+## 2027-01-01 - Pelunasan Simpanan Wajib setelah jatuh tempo
+
+- System Admin dapat memilih semua periode, memfilter Gagal Bayar, mencari anggota dan memilih **Terima pelunasan** di Tagihan Iuran. Cocokkan unit dan sisa tagihan, pilih tunai atau transfer, isi alasan dan konfirmasikan dana yang sudah diterima.
+- Penerimaan dicatat pada hari transaksi WIB. Buku besar mengikuti periode tagihan dan organisasi anggota. Tanggal jatuh tempo, penjadwal dan jalur anggota tetap sama.
+- [Rencana dan kriteria pengujian](rencana-pelunasan-iuran-terlambat.md)
+
 ## 2026-12-20 - Kandidat v1.1.0: pembayaran beberapa periode
 
 - Menambah preview dan kelompok penerimaan iuran bulanan 1–12 bulan dengan alokasi per invoice, idempotency key, nominal tepat, dan tanggal penerimaan terpisah dari periode iuran.

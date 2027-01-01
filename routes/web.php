@@ -278,6 +278,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             });
             Route::get('dues', [\App\Http\Controllers\Cooperative\CooperativeDuesController::class, 'index'])->name('dues.index');
             Route::post('dues/generate', [\App\Http\Controllers\Cooperative\CooperativeDuesController::class, 'generate'])->name('dues.generate');
+            Route::post('dues/{invoice}/settle-overdue', [\App\Http\Controllers\Cooperative\CooperativeDuesController::class, 'settleOverdue'])->name('dues.settle-overdue');
             Route::post('dues/mark-paid', [\App\Http\Controllers\Cooperative\CooperativeDuesController::class, 'markPaid'])->name('dues.mark-paid');
             Route::post('dues/{invoice}/mark-unpaid', [\App\Http\Controllers\Cooperative\CooperativeDuesController::class, 'markUnpaid'])->name('dues.mark-unpaid');
         });

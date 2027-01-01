@@ -47,7 +47,12 @@ import {
 } from "@/components/ui/select";
 import AppLayout from "@/layouts/AppLayout.vue";
 import { formatCurrency, formatNumber } from "@/lib/formatters";
-import { index, markPaid, markUnpaid } from "@/routes/cooperative/dues";
+import {
+  index,
+  markPaid,
+  markUnpaid,
+  settleOverdue,
+} from "@/routes/cooperative/dues";
 import { index as advancePayments } from "@/routes/cooperative/dues/advance";
 import { edit as editSavings } from "@/routes/settings/savings";
 
@@ -180,13 +185,53 @@ watch(memberSearch, () => {
 
 const remainingAmount = (invoice: any): number =>
   Number(invoice.amount ?? 0) - Number(invoice.paid_amount ?? 0);
-const isFailedInvoice = (invoice: any): boolean =>
-  invoice.status === "FAILED";
+const isFailedInvoice = (invoice: any): boolean => invoice.status === "FAILED";
 const isPayable = (invoice: any): boolean =>
   invoice.status !== "PAID" &&
   invoice.status !== "VOID" &&
+  !invoice.can_settle_overdue &&
   !isFailedInvoice(invoice) &&
   remainingAmount(invoice) > 0;
+
+const lateInvoice = ref<{
+  id: number;
+  member: {
+    id: number;
+    name: string;
+    member_no: string;
+    organization: { id: string; code: string; name: string };
+  };
+  period: string;
+  due_date: string;
+  amount: string;
+  paid_amount: string;
+} | null>(null);
+const lateForm = useForm({
+  organization_id: "",
+  member_id: 0,
+  amount: "",
+  payment_method: "CASH",
+  reference_no: "",
+  reason: "",
+});
+function openSettlement(invoice: NonNullable<typeof lateInvoice.value>) {
+  lateForm.reset();
+  lateForm.clearErrors();
+  lateForm.organization_id = invoice.member.organization.id;
+  lateForm.member_id = invoice.member.id;
+  lateForm.amount = remainingAmount(invoice).toFixed(2);
+  lateInvoice.value = invoice;
+}
+function submitSettlement() {
+  if (!lateInvoice.value || lateForm.processing) return;
+  if (lateForm.payment_method === "CASH") lateForm.reference_no = "";
+  lateForm.post(settleOverdue(lateInvoice.value.id).url, {
+    preserveScroll: true,
+    onSuccess: () => {
+      lateInvoice.value = null;
+    },
+  });
+}
 
 const payableInvoiceIds = computed<number[]>(() =>
   props.invoices.data.filter(isPayable).map((invoice: any) => invoice.id),
@@ -1020,6 +1065,13 @@ const kpiCards = computed(() => [
                           <Hash class="size-3" />
                           {{ invoice.member?.member_no ?? "—" }}
                         </p>
+                        <p
+                          v-if="invoice.member?.organization"
+                          class="text-xs text-muted-foreground"
+                        >
+                          {{ invoice.member.organization.code }} ·
+                          {{ invoice.member.organization.name }}
+                        </p>
                       </div>
                     </div>
                   </td>
@@ -1038,8 +1090,16 @@ const kpiCards = computed(() => [
                   </td>
                   <td class="px-4 py-3">
                     <StatusPill
-                      :tone="statusTone(isFailedInvoice(invoice) ? 'FAILED' : invoice.status)"
-                      :label="statusLabel(isFailedInvoice(invoice) ? 'FAILED' : invoice.status)"
+                      :tone="
+                        statusTone(
+                          isFailedInvoice(invoice) ? 'FAILED' : invoice.status,
+                        )
+                      "
+                      :label="
+                        statusLabel(
+                          isFailedInvoice(invoice) ? 'FAILED' : invoice.status,
+                        )
+                      "
                     />
                   </td>
                   <td
@@ -1101,6 +1161,14 @@ const kpiCards = computed(() => [
                     >
                       <RotateCcw class="mr-1.5 size-3.5" />
                       Belum Bayar
+                    </Button>
+                    <Button
+                      v-else-if="invoice.can_settle_overdue"
+                      size="sm"
+                      variant="outline"
+                      @click="openSettlement(invoice)"
+                    >
+                      Terima pelunasan
                     </Button>
                     <span
                       v-else-if="isFailedInvoice(invoice)"
@@ -1275,6 +1343,103 @@ const kpiCards = computed(() => [
     </Dialog>
 
     <!-- RESET CONFIRMATION -->
+    <Dialog
+      :open="!!lateInvoice"
+      @update:open="
+        (open) => {
+          if (!open && !lateForm.processing) lateInvoice = null;
+        }
+      "
+    >
+      <DialogContent v-if="lateInvoice" class="max-h-[90dvh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Pelunasan Simpanan Wajib</DialogTitle>
+          <DialogDescription
+            >Catat hanya dana yang sudah diterima. Pembayaran dicatat hari ini
+            (WIB) untuk periode yang tertera.</DialogDescription
+          >
+        </DialogHeader>
+        <div class="space-y-1 rounded-lg bg-muted p-4 text-sm break-words">
+          <p class="font-semibold">
+            {{ lateInvoice.member.name }} · {{ lateInvoice.member.member_no }}
+          </p>
+          <p>
+            {{ lateInvoice.member.organization.code }} ·
+            {{ lateInvoice.member.organization.name }}
+          </p>
+          <p>
+            Periode {{ lateInvoice.period }} · Jatuh tempo
+            {{
+              lateInvoice.due_date.slice(0, 10).split("-").reverse().join("/")
+            }}
+          </p>
+          <p>
+            Sudah dibayar {{ formatCurrency(Number(lateInvoice.paid_amount)) }}
+          </p>
+          <p class="pt-2 text-base font-semibold">
+            Sisa pelunasan {{ formatCurrency(Number(lateForm.amount)) }}
+          </p>
+        </div>
+        <form class="space-y-4" @submit.prevent="submitSettlement">
+          <div class="space-y-2">
+            <Label for="late-method">Metode pembayaran</Label>
+            <Select v-model="lateForm.payment_method">
+              <SelectTrigger id="late-method" class="w-full"
+                ><SelectValue
+              /></SelectTrigger>
+              <SelectContent
+                ><SelectItem value="CASH">Tunai</SelectItem
+                ><SelectItem value="TRANSFER"
+                  >Transfer</SelectItem
+                ></SelectContent
+              >
+            </Select>
+          </div>
+          <div v-if="lateForm.payment_method === 'TRANSFER'" class="space-y-2">
+            <Label for="late-reference">Nomor referensi transfer</Label>
+            <Input
+              id="late-reference"
+              v-model="lateForm.reference_no"
+              maxlength="100"
+              required
+            />
+          </div>
+          <div class="space-y-2">
+            <Label for="late-reason"
+              >Alasan penerimaan setelah jatuh tempo</Label
+            >
+            <Input
+              id="late-reason"
+              v-model="lateForm.reason"
+              required
+              minlength="5"
+              maxlength="200"
+              placeholder="Contoh, setoran susulan di loket"
+            />
+          </div>
+          <p
+            v-for="error in lateForm.errors"
+            :key="error"
+            role="alert"
+            class="text-sm text-destructive"
+          >
+            {{ error }}
+          </p>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              :disabled="lateForm.processing"
+              @click="lateInvoice = null"
+              >Batal</Button
+            >
+            <Button type="submit" :disabled="lateForm.processing">{{
+              lateForm.processing ? "Memproses…" : "Konfirmasi pelunasan"
+            }}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
     <Dialog v-model:open="showResetConfirm">
       <DialogContent class="sm:max-w-md">
         <DialogHeader>

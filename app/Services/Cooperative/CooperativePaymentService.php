@@ -2,11 +2,13 @@
 
 namespace App\Services\Cooperative;
 
+use App\Contracts\OrganizationScopedQueryService;
 use App\Models\CooperativeContributionType;
 use App\Models\CooperativeDuesInvoice;
 use App\Models\CooperativeLedgerEntry;
 use App\Models\CooperativeNotificationOutbox;
 use App\Models\CooperativePayment;
+use App\Models\MemberPaymentIntent;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Support\AuditContext;
@@ -20,6 +22,7 @@ class CooperativePaymentService
     public const PROOF_DISK = 'local';
 
     public function __construct(
+        private readonly OrganizationScopedQueryService $scope,
         private readonly CooperativePeriodLockService $periodLockService,
         private readonly CooperativeReceiptService $receiptService,
         private readonly CooperativeNotificationDispatcher $notificationDispatcher,
@@ -89,11 +92,66 @@ class CooperativePaymentService
         });
     }
 
+    public static function canSettleOverdue(User $actor): bool
+    {
+        return $actor->hasRole('System Admin') && $actor->can('manage_cooperative_dues')
+            && $actor->can('manage_cooperative_payment');
+    }
+
+    /** @param array<string, mixed> $data */
+    public function settleOverdue(int $invoiceId, array $data, User $actor): CooperativePayment
+    {
+        abort_unless(self::canSettleOverdue($actor), 403);
+
+        return DB::transaction(function () use ($invoiceId, $data, $actor): CooperativePayment {
+            $query = CooperativeDuesInvoice::query()->forSavingsDues()->with('contributionType');
+            $invoice = $this->scope->scopeVisibleTo($query, $actor)->lockForUpdate()->findOrFail($invoiceId);
+            $member = $invoice->member()->active()->lockForUpdate()->firstOrFail();
+            $this->scope->assertVisible($actor, $member);
+            $today = CarbonImmutable::now(CooperativeDuesInvoice::DUE_TIMEZONE);
+            $remaining = (int) round($invoice->amount * 100) - (int) round($invoice->paid_amount * 100);
+
+            if (! $invoice->isPastDueForWajib($today)
+                || ! in_array($invoice->status, ['FAILED', 'UNPAID', 'PARTIAL'], true)
+                || $member->organization_id !== $data['organization_id'] || $member->id !== (int) $data['member_id']
+                || $remaining <= 0 || $remaining !== (int) round($data['amount'] * 100)) {
+                throw ValidationException::withMessages(['amount' => 'Tagihan tidak sesuai atau sudah berubah. Muat ulang daftar dan periksa sisa tagihan.']);
+            }
+
+            if ($invoice->payments()->where('status', 'PENDING')->exists()
+                || MemberPaymentIntent::where('cooperative_member_id', $member->id)
+                    ->where('payable_type', MemberPaymentIntent::PAYABLE_DUES_INVOICE)
+                    ->where('payable_id', $invoice->id)->whereIn('gateway_status', ['PENDING', 'PAID'])
+                    ->whereNull('settled_at')->exists()) {
+                throw ValidationException::withMessages(['payment' => 'Pembayaran lain masih diproses. Periksa antrean pembayaran terlebih dahulu.']);
+            }
+
+            $this->periodLockService->assertUnlocked($today->format('Y-m'));
+            $payment = $invoice->payments()->create([
+                'cooperative_member_id' => $member->id,
+                'user_id' => $actor->id,
+                'amount' => $remaining / 100,
+                'payment_method' => $data['payment_method'],
+                'paid_at' => $today->toDateString(),
+                'status' => 'APPROVED',
+                'reference_no' => $data['reference_no'] ?? null,
+                'notes' => 'Pelunasan setelah jatuh tempo.',
+            ]);
+
+            $context = AuditContext::fromHttp(request(), $actor)->withOrganization($member->organization_id);
+
+            return $this->postApproval($payment, $actor, $context, $data['reason']);
+        });
+    }
+
     public function approve(CooperativePayment $payment, ?User $approver = null, ?AuditContext $context = null): CooperativePayment
     {
-        $context ??= AuditContext::forActor($approver);
+        return $this->postApproval($payment, $approver, $context ?? AuditContext::forActor($approver));
+    }
 
-        return DB::transaction(function () use ($payment, $approver, $context): CooperativePayment {
+    private function postApproval(CooperativePayment $payment, ?User $approver, AuditContext $context, ?string $lateReason = null): CooperativePayment
+    {
+        return DB::transaction(function () use ($payment, $approver, $context, $lateReason): CooperativePayment {
             $payment = CooperativePayment::query()
                 ->lockForUpdate()
                 ->with('ledgerEntries')
@@ -139,7 +197,10 @@ class CooperativePaymentService
                     - (int) round((float) $invoice->paid_amount * 100);
                 $paymentCents = (int) round((float) $payment->amount * 100);
 
-                if (! in_array($invoice->status, ['UNPAID', 'PARTIAL'], true)
+                $previousStatus = $invoice->status;
+                $allowedStatuses = $lateReason === null ? ['UNPAID', 'PARTIAL'] : ['UNPAID', 'PARTIAL', 'FAILED'];
+                if (! in_array($invoice->status, $allowedStatuses, true)
+                    || ($lateReason !== null && $paymentCents !== $remainingCents)
                     || $paymentCents <= 0 || $paymentCents > $remainingCents) {
                     throw ValidationException::withMessages([
                         'payment' => 'Pembayaran melebihi sisa tagihan atau tagihan sudah lunas/dibatalkan. Periksa pengajuan lain sebelum menyetujui.',
@@ -187,11 +248,13 @@ class CooperativePaymentService
 
             $payment->logApproval($originalStatus, 'APPROVED', $approver, 'Pembayaran disetujui');
             $this->audit->log('payment.approved', 'cooperative.payment', $payment, [
+                ...($lateReason !== null ? ['old' => ['invoice_status' => $previousStatus]] : []),
                 'new' => [
+                    ...($lateReason !== null ? ['invoice_status' => 'PAID', 'invoice_id' => $invoice->id, 'late_settlement' => true] : []),
                     'status' => 'APPROVED',
                     'amount' => (float) $payment->amount,
                 ],
-                'reason' => 'Cooperative payment approved.',
+                'reason' => $lateReason ?? 'Cooperative payment approved.',
             ], $context);
 
             $this->receiptService->issue($payment, $approver);

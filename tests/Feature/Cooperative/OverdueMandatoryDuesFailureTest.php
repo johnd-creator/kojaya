@@ -5,6 +5,9 @@ namespace Tests\Feature\Cooperative;
 use App\Models\CooperativeContributionType;
 use App\Models\CooperativeDuesInvoice;
 use App\Models\CooperativeMember;
+use App\Models\CooperativePeriodLock;
+use App\Models\MemberPaymentIntent;
+use App\Models\Organization;
 use App\Models\User;
 use App\Services\Cooperative\AdvancePaymentService;
 use App\Services\Cooperative\CooperativeHeadOfficeResolver;
@@ -15,6 +18,7 @@ use Carbon\CarbonImmutable;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -117,6 +121,101 @@ class OverdueMandatoryDuesFailureTest extends TestCase
 
         $summary = app(SavingsSummaryService::class)->summary($member);
         $this->assertSame(0.0, (float) $summary['total_balance']);
+    }
+
+    private function overdueCase(string $status = 'FAILED'): array
+    {
+        Storage::fake('local');
+        $this->seed(RolePermissionSeeder::class);
+        $this->travelTo(CarbonImmutable::parse('2026-11-06 00:01:00', 'Asia/Jakarta'));
+        $actor = User::factory()->create(['organization_id' => Organization::factory()->create()->id]);
+        $actor->assignRole('System Admin');
+        $member = CooperativeMember::factory()->active()->create(['organization_id' => Organization::factory()->create()->id]);
+        $invoice = CooperativeDuesInvoice::create([
+            'cooperative_member_id' => $member->id,
+            'cooperative_contribution_type_id' => $this->wajibType->id,
+            'period' => '2026-10', 'due_date' => '2026-11-05',
+            'amount' => 50000, 'paid_amount' => 10000, 'status' => $status,
+        ]);
+
+        return [$actor, $invoice, route('cooperative.dues.settle-overdue', $invoice), [
+            'organization_id' => $member->organization_id, 'member_id' => $member->id,
+            'amount' => 40000, 'payment_method' => 'CASH', 'reason' => 'Setoran susulan di loket',
+        ]];
+    }
+
+    public function test_system_admin_collects_only_the_remaining_balance_in_the_members_organization_once(): void
+    {
+        [$actor, $invoice, $url, $data] = $this->overdueCase();
+        $this->actingAs($actor)->get(route('cooperative.dues.index', ['period' => '2026-10', 'status' => 'FAILED']))
+            ->assertOk()->assertInertia(fn ($page) => $page
+            ->where('invoices.data.0.can_settle_overdue', true)
+            ->where('invoices.data.0.member.organization.id', $data['organization_id']));
+        $this->post($url, $data)->assertSessionHasNoErrors()->assertSessionHas('success');
+        $this->assertSame('PAID', $invoice->refresh()->status);
+        $this->assertSame('50000.00', $invoice->paid_amount);
+        $this->post($url, $data)->assertSessionHasErrors('amount');
+        $this->assertDatabaseCount('cooperative_payments', 1);
+        $this->assertDatabaseCount('cooperative_receipts', 1);
+        $this->assertDatabaseCount('cooperative_ledger_entries', 1);
+        $this->assertDatabaseHas('cooperative_ledger_entries', [
+            'organization_id' => $data['organization_id'], 'cooperative_member_id' => $data['member_id'],
+            'credit' => 40000, 'period' => '2026-10',
+        ]);
+        $this->assertStringNotContainsString($data['reason'], $invoice->member->ledgerEntries()->sole()->description);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'payment.approved', 'organization_id' => $data['organization_id'],
+            'user_id' => $actor->id, 'reason' => $data['reason'],
+        ]);
+    }
+
+    public function test_overdue_collection_rejects_other_roles_stale_context_and_locked_periods(): void
+    {
+        [$actor, $invoice, $url, $data] = $this->overdueCase();
+        $admin = User::factory()->create(['organization_id' => $data['organization_id']]);
+        $admin->assignRole('Admin Koperasi');
+        $this->actingAs($admin)->post($url, $data)->assertForbidden();
+        $admin->syncRoles(['Admin Pusat']);
+        $this->actingAs($admin)->post($url, $data)->assertForbidden();
+        $this->actingAs($actor)->post($url, ['reason' => '', 'payment_method' => 'TRANSFER'] + $data)
+            ->assertSessionHasErrors(['reason', 'reference_no']);
+        $this->post($url, ['amount' => 50000] + $data)->assertSessionHasErrors('amount');
+        $this->post($url, ['organization_id' => $actor->organization_id] + $data)->assertSessionHasErrors('amount');
+        CooperativePeriodLock::create(['period' => '2026-10', 'module' => 'COOPERATIVE', 'status' => 'LOCKED', 'locked_at' => now(), 'locked_by' => $actor->id]);
+        $this->post($url, $data)->assertSessionHasErrors('period');
+        $this->assertSame('FAILED', $invoice->refresh()->status);
+        $this->assertDatabaseCount('cooperative_payments', 0);
+        $this->assertDatabaseCount('cooperative_receipts', 0);
+        $this->assertDatabaseCount('cooperative_ledger_entries', 0);
+    }
+
+    public function test_late_action_starts_at_midnight_wib_even_before_scheduler(): void
+    {
+        [$actor, $invoice, $url, $data] = $this->overdueCase('PARTIAL');
+        $this->travelTo(CarbonImmutable::parse('2026-11-05 23:59:59', 'Asia/Jakarta'));
+        $this->actingAs($actor)->post($url, $data)->assertSessionHasErrors('amount');
+        $this->travelTo(CarbonImmutable::parse('2026-11-06 00:00:00', 'Asia/Jakarta'));
+        $this->post($url, ['payment_method' => 'TRANSFER', 'reference_no' => 'TRF-1'] + $data)->assertSessionHas('success');
+        $this->assertDatabaseHas('cooperative_payments', ['payment_method' => 'TRANSFER', 'reference_no' => 'TRF-1']);
+        $this->assertSame('PAID', $invoice->refresh()->status);
+    }
+
+    public function test_pending_gateway_and_manual_payments_block_late_collection(): void
+    {
+        [$actor, $invoice, $url, $data] = $this->overdueCase();
+        $intent = MemberPaymentIntent::factory()->create([
+            'cooperative_member_id' => $data['member_id'], 'payable_type' => MemberPaymentIntent::PAYABLE_DUES_INVOICE,
+            'payable_id' => $invoice->id, 'gateway_status' => 'PENDING',
+        ]);
+        $this->actingAs($actor)->post($url, $data)->assertSessionHasErrors('payment');
+        $intent->update(['gateway_status' => 'EXPIRED']);
+        $invoice->payments()->create([
+            'cooperative_member_id' => $data['member_id'], 'amount' => 40000,
+            'payment_method' => 'TRANSFER', 'paid_at' => '2026-11-05', 'status' => 'PENDING',
+        ]);
+        $this->post($url, $data)->assertSessionHasErrors('payment');
+        $this->assertSame('FAILED', $invoice->refresh()->status);
+        $this->assertDatabaseCount('cooperative_ledger_entries', 0);
     }
 
     public function test_scheduler_registers_fail_overdue_dues_command_daily(): void

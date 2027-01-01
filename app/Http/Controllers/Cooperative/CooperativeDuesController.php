@@ -7,6 +7,7 @@ use App\Contracts\OrganizationScopedQueryService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Cooperative\GenerateDuesRequest;
 use App\Http\Requests\Cooperative\MarkDuesPaidRequest;
+use App\Http\Requests\Cooperative\SettleOverdueDuesRequest;
 use App\Models\CooperativeContributionType;
 use App\Models\CooperativeDuesInvoice;
 use App\Models\CooperativePayment;
@@ -35,6 +36,10 @@ class CooperativeDuesController extends Controller
             ->forActiveMembers()
             ->with(['member', 'contributionType']);
         $scopeService->scopeVisibleTo($query, $request->user());
+        $canSettle = CooperativePaymentService::canSettleOverdue($request->user());
+        if ($canSettle) {
+            $query->with('member.organization:id,code,name');
+        }
         $status = $request->input('status', '');
 
         if ($periodScope !== 'all') {
@@ -79,6 +84,13 @@ class CooperativeDuesController extends Controller
 
         $collectionWindow = $duesService->autodebitWindow($period);
 
+        $invoices = $query->orderByDesc('period')->orderByDesc('id')->paginate($perPage)->withQueryString();
+        foreach ($invoices as $invoice) {
+            $invoice->can_settle_overdue = $canSettle && $invoice->isPastDueForWajib()
+                && in_array($invoice->status, ['UNPAID', 'PARTIAL', 'FAILED'], true)
+                && $invoice->amount > $invoice->paid_amount && $invoice->member?->organization !== null;
+        }
+
         return Inertia::render('Cooperative/Dues/Index', [
             'bankCollectionWindow' => [
                 'period' => $period,
@@ -86,7 +98,7 @@ class CooperativeDuesController extends Controller
                 'closes_on' => $collectionWindow['closes_at']->toDateString(),
                 'is_open' => $duesService->isAutodebitWindowOpen($period, CarbonImmutable::now()),
             ],
-            'invoices' => $query->orderByDesc('period')->orderByDesc('id')->paginate($perPage)->withQueryString(),
+            'invoices' => $invoices,
             'stats' => [
                 'total_invoices' => (int) ($aggregate->total_invoices ?? 0),
                 'total_nominal' => (float) ($aggregate->total_nominal ?? 0),
@@ -124,6 +136,13 @@ class CooperativeDuesController extends Controller
         $created = $service->generateForPeriod($request->validated('period'));
 
         return back()->with('success', "{$created} dues invoices generated.");
+    }
+
+    public function settleOverdue(SettleOverdueDuesRequest $request, int $invoice, CooperativePaymentService $service): RedirectResponse
+    {
+        $payment = $service->settleOverdue($invoice, $request->validated(), $request->user());
+
+        return back()->with('success', "Simpanan wajib lunas. Kuitansi {$payment->receipt_no}.");
     }
 
     public function markPaid(

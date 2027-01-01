@@ -3257,9 +3257,17 @@ Unpaid or partial monthly mandatory dues (`WAJIB`) past their `due_date` (from
 the day after the fifth) are marked `FAILED` by `cooperative:fail-overdue-dues`
 (scheduled daily at `00:00` `Asia/Jakarta` / WIB, right after `23:59:59` WIB on
 the fifth). Once an invoice has status `FAILED`, it is rejected from payment
-across member/admin endpoints (`422` on API routes). No payment or ledger entry
-is created for failed invoices, so member savings totals reflect only actually
-paid amounts.
+across member and admin API routes (`422`). The scheduled status change
+creates no payment or ledger entry.
+
+The staff web route `cooperative.dues.settle-overdue` is a separate exception
+for System Admin with dues and payment management permissions. The standard
+organization scope applies. It collects the exact outstanding balance of one
+overdue WAJIB invoice (including FAILED) on the current WIB date. The request
+confirms member, organization, amount, reason, method and transfer reference
+when applicable. Pending payments and locked periods block settlement. Success
+posts one payment and ledger credit, issues a receipt and records the previous
+invoice status in the approval audit. Member API contracts are unchanged.
 
 ## Membership type and manual QRIS proof
 

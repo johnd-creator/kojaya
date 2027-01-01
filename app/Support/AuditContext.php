@@ -51,6 +51,12 @@ final readonly class AuditContext
         }
     }
 
+    public function withOrganization(string|int $organizationId): self
+    {
+        return new self($this->actorId, $this->actorRoles, $organizationId, $this->correlationId,
+            $this->ip, $this->userAgent, $this->source);
+    }
+
     public static function fromHttp(Request $request, ?User $actor = null): self
     {
         return self::forActor($actor ?? $request->user(), self::SOURCE_HTTP, $request);
